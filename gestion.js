@@ -913,7 +913,7 @@ export function crearGestion(x) {
             '<input data-k="dto2" inputmode="decimal" value="' + esc(decimal(l.dto2 || '')) + '" placeholder="Dto. 2 %" aria-label="Descuento 2"' + ro + '>' +
             '<select data-k="iva" aria-label="IVA"' + ro + '>' + [21, 10, 4, 0].map((t) => '<option value="' + t + '"' + (Number(l.iva ?? 21) === t ? ' selected' : '') + '>' + t + ' %</option>').join('') + '</select>' +
             '<b class="g-imp" data-imp="' + i + '"></b>' +
-            (S.escribir ? '<span class="g-acc"><button type="button" data-sube="' + i + '" aria-label="Subir">↑</button><button type="button" data-baja="' + i + '" aria-label="Bajar">↓</button><button type="button" data-quita="' + i + '" aria-label="Quitar">×</button></span>' : '<span></span>') +
+            (S.escribir ? '<span class="g-acc"><button type="button" data-sube="' + i + '" aria-label="Subir">↑</button><button type="button" data-baja="' + i + '" aria-label="Bajar">↓</button><button type="button" class="g-quitar" data-quita="' + i + '" aria-label="Eliminar línea" title="Eliminar línea">Eliminar</button></span>' : '<span></span>') +
             '</div>';
         }).join('');
       pintarTotales();
@@ -1330,7 +1330,7 @@ export const ESTILOS_GESTION = `
   .g-mini-foto img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
   .g-mini-foto:empty { background: transparent; }
   .g-lineas { display: grid; gap: 6px; }
-  .g-linea { display: grid; grid-template-columns: 44px 90px minmax(0, 1fr) 60px 92px 76px 62px 70px 96px 84px; gap: 6px; align-items: start; }
+  .g-linea { display: grid; grid-template-columns: 44px 90px minmax(0, 1fr) 60px 92px 76px 62px 70px 96px 112px; gap: 6px; align-items: start; }
   .g-linea input, .g-linea select, .g-linea textarea { width: 100%; min-width: 0; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13.5px; }
   .g-linea [data-k="cantidad"], .g-linea [data-k="precio"], .g-linea [data-k^="dto"] { text-align: right; font-variant-numeric: tabular-nums; }
   .g-linea textarea { min-height: 0; resize: vertical; margin-top: 4px; font-size: 12.5px; color: var(--muted); }
@@ -1340,7 +1340,8 @@ export const ESTILOS_GESTION = `
   .g-acc { display: flex; gap: 2px; padding-top: 3px; justify-content: flex-end; }
   .g-acc button { border: 1px solid var(--line); background: transparent; border-radius: 6px; width: 24px; height: 26px; color: var(--muted); padding: 0; }
   .g-acc button:hover { color: var(--ink); border-color: var(--ink); }
-  .g-acc button[data-quita]:hover { color: var(--bad); border-color: var(--bad); }
+  .g-acc { flex-wrap: wrap; } .g-acc button.g-quitar { width: auto; padding: 0 8px; font-size: 12px; color: var(--bad); border-color: var(--bad); }
+  .g-acc button.g-quitar:hover { background: var(--bad); color: #fff; }
   .g-cierre { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 22px; margin-top: 16px; align-items: start; }
   .g-totales { background: var(--sunk); border-radius: 12px; padding: 10px 14px; font-variant-numeric: tabular-nums; }
   .g-totales div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; font-size: 14px; }
