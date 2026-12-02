@@ -875,7 +875,7 @@ export function crearGestion(x) {
       '<div class="g-cierre"><div class="campos g-tres">' +
         campo('d-forma', 'Forma de pago', d.formaPago, ' maxlength="200"') +
         (tipo === 'pedido' ? campo('d-pagado', 'Pagado a cuenta (€)', decimal(d.pagado), ' inputmode="decimal"') : factura ? campo('d-pagado', 'Cobrado (€)', decimal(d.pagado), ' inputmode="decimal"') : '') +
-        (S.escribir && !compra ? '<div class="campo"><label for="d-dtocom">Descuento comercial a todas las líneas (%)</label><div class="g-dtocom"><input id="d-dtocom" inputmode="decimal" placeholder="Ej.: 10"><button type="button" class="btn" id="d-dtocom-aplicar">Aplicar</button></div></div>' : '') +
+        (S.escribir ? '<div class="campo"><label for="d-dtocom">Descuento comercial a todas las líneas (%)</label><div class="g-dtocom"><input id="d-dtocom" inputmode="decimal" placeholder="Ej.: 10"><button type="button" class="btn" id="d-dtocom-aplicar">Aplicar</button></div></div>' : '') +
         (tipo === 'albaran' ? '<label class="chk-linea campo"><input type="checkbox" id="d-valorado"' + (d.valorado ? ' checked' : '') + ro + '> Albarán con precios</label>' : '') +
         (factura ? '' : campo('d-bultos', 'Bultos', decimal(d.logistica.bultos), ' inputmode="decimal"') + campo('d-peso', 'Peso bruto (kg)', decimal(d.logistica.pesoBruto), ' inputmode="decimal"') +
         campo('d-pesoneto', 'Peso neto (kg)', decimal(d.logistica.pesoNeto), ' inputmode="decimal"') + campo('d-volumen', 'Volumen (m³)', decimal(d.logistica.volumen), ' inputmode="decimal"') +
@@ -899,7 +899,7 @@ export function crearGestion(x) {
     function pintarLineas() {
       const caja = $('d-lineas');
       if (!d.lineas.length) { caja.innerHTML = '<div class="vacio" style="margin:6px 0">Sin productos. Búscalos arriba o añade una línea libre.</div>'; pintarTotales(); return; }
-      caja.innerHTML = '<div class="g-linea g-cab"><span></span><span>Ref.</span><span>Descripción y características</span><span>Cant.</span><span>Precio</span><span>Dto. 1 %</span><span>Dto. 2 %</span><span>IVA</span><span>Importe</span><span></span></div>' +
+      caja.innerHTML = '<div class="g-linea g-cab"><span></span><span>Ref.</span><span>Descripción y características</span><span>Cant.</span><span>Precio personal.</span><span>Dto. comercial %</span><span>Dto. 2 %</span><span>IVA</span><span>Importe</span><span></span></div>' +
         d.lineas.map((l, i) => {
           const p = l.productoId && producto(l.productoId);
           const foto = p && p.foto ? '<img src="' + esc(p.foto) + '" alt="">' : '';
@@ -908,8 +908,8 @@ export function crearGestion(x) {
             '<input data-k="ref" value="' + esc(l.ref) + '" placeholder="Ref." aria-label="Referencia"' + ro + '>' +
             '<span class="g-desc"><input data-k="descripcion" value="' + esc(l.descripcion) + '" placeholder="Descripción" aria-label="Descripción"' + ro + '><textarea data-k="detalle" rows="2" placeholder="Características" aria-label="Características"' + ro + '>' + esc(l.detalle || '') + '</textarea></span>' +
             '<input data-k="cantidad" inputmode="decimal" value="' + esc(decimal(l.cantidad)) + '" placeholder="Cant." aria-label="Cantidad"' + ro + '>' +
-            '<input data-k="precio" inputmode="decimal" value="' + esc(decimal(l.precio)) + '" placeholder="Precio" aria-label="Precio sin IVA"' + marcaPrecio(l) + ro + '>' +
-            '<input data-k="dto1" inputmode="decimal" value="' + esc(decimal(l.dto1 || '')) + '" placeholder="Dto. 1 %" aria-label="Descuento 1"' + ro + '>' +
+            '<input data-k="precio" inputmode="decimal" value="' + esc(decimal(l.precio)) + '" placeholder="Precio" aria-label="Precio personalizado sin IVA"' + marcaPrecio(l) + ro + '>' +
+            '<input data-k="dto1" inputmode="decimal" value="' + esc(decimal(l.dto1 || '')) + '" placeholder="Dto. com. %" aria-label="Descuento comercial"' + ro + '>' +
             '<input data-k="dto2" inputmode="decimal" value="' + esc(decimal(l.dto2 || '')) + '" placeholder="Dto. 2 %" aria-label="Descuento 2"' + ro + '>' +
             '<select data-k="iva" aria-label="IVA"' + ro + '>' + [21, 10, 4, 0].map((t) => '<option value="' + t + '"' + (Number(l.iva ?? 21) === t ? ' selected' : '') + '>' + t + ' %</option>').join('') + '</select>' +
             '<b class="g-imp" data-imp="' + i + '"></b>' +
@@ -1324,7 +1324,7 @@ export const ESTILOS_GESTION = `
   .g-mini-foto img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
   .g-mini-foto:empty { background: transparent; }
   .g-lineas { display: grid; gap: 6px; }
-  .g-linea { display: grid; grid-template-columns: 44px 90px minmax(0, 1fr) 60px 86px 62px 62px 70px 96px 84px; gap: 6px; align-items: start; }
+  .g-linea { display: grid; grid-template-columns: 44px 90px minmax(0, 1fr) 60px 92px 76px 62px 70px 96px 84px; gap: 6px; align-items: start; }
   .g-linea input, .g-linea select, .g-linea textarea { width: 100%; min-width: 0; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13.5px; }
   .g-linea [data-k="cantidad"], .g-linea [data-k="precio"], .g-linea [data-k^="dto"] { text-align: right; font-variant-numeric: tabular-nums; }
   .g-linea textarea { min-height: 0; resize: vertical; margin-top: 4px; font-size: 12.5px; color: var(--muted); }

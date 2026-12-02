@@ -116,7 +116,7 @@ export function documentoHTML(doc, empresa = EMPRESA) {
 
   // Líneas. La fila de títulos se repite al cambiar de hoja.
   const thead = '<thead><tr>' + (conFotos ? '<th class="foto"></th>' : '') + '<th class="art">Artículo</th><th>Descripción</th><th class="num">Cant.</th>' +
-    (conPrecios ? '<th class="num">Precio</th>' + (conDto1 ? '<th class="num">Dto. 1</th>' : '') + (conDto2 ? '<th class="num">Dto. 2</th>' : '') +
+    (conPrecios ? '<th class="num">Precio</th>' + (conDto1 ? '<th class="num">Dto. com.</th>' : '') + (conDto2 ? '<th class="num">Dto. 2</th>' : '') +
       ((conDto1 || conDto2) ? '<th class="num">Neto</th>' : '') + '<th class="num">Importe</th>' : '') + '</tr></thead>';
   const detalle = (d) => (Array.isArray(d) ? d : String(d || '').split('\n')).filter(Boolean).map((x) => '<span class="det">' + dato(x) + '</span>').join('');
   const filas = c.lineas.map((l) => '<tr>' +

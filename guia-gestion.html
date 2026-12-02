@@ -292,7 +292,7 @@ Pedido 45/2026</td><td class="sale si">Sí</td></tr>
   <h3>Cambiar el precio o hacer descuento</h3>
   <ul>
     <li><b>Precio a mano</b>: se escribe encima del precio de la línea. La casilla se pone en ámbar y, al pasar el ratón, dice el precio de catálogo.</li>
-    <li><b>Descuento comercial</b>: abajo, «Descuento comercial a todas las líneas», escribid el % y pulsad Aplicar. Se pone en el «Dto. 1» de cada línea con precio; luego se puede tocar línea a línea.</li>
+    <li><b>Descuento comercial</b>: abajo, «Descuento comercial a todas las líneas», escribid el % y pulsad Aplicar. Se pone en el «Dto. comercial» de cada línea con precio; luego se puede tocar línea a línea.</li>
     <li><b>Margen</b>: debajo del total se ve el margen sobre la compra del documento (solo en el panel, <b>no sale</b> en el PDF). En verde si va bien, ámbar si baja del 15 %, rojo si se pierde dinero. No resta envío, publicidad ni comisiones: eso está en el escandallo.</li>
   </ul>
   <p>Para algo que no está en el catálogo (un portes especial, un arreglo), usad <b>+ Línea libre</b> y escribid a mano.</p>
@@ -305,8 +305,8 @@ Pedido 45/2026</td><td class="sale si">Sí</td></tr>
       <tr><td>Características</td><td class="ob">No</td><td>Vienen del catálogo, una por línea. Aquí se añade lo propio de este pedido: color elegido, tela, si va enrollado, etc.</td><td class="ej">Acabado: roble natural
 Tela: gris perla</td><td class="sale si">Sí</td></tr>
       <tr><td>Cant.</td><td class="ob">Sí (viene 1)</td><td>Unidades. Se pueden poner decimales (2,5 metros de tela).</td><td class="ej">2</td><td class="sale si">Sí</td></tr>
-      <tr><td>Precio</td><td class="ob">Sí (viene del catálogo)</td><td>Precio por unidad <b>sin IVA</b>. Se puede cambiar solo en este documento (precio especial). Con 0 sale «Incluido».</td><td class="ej">412,40</td><td class="sale si">Sí</td></tr>
-      <tr><td>Dto. 1 %</td><td class="ob">No</td><td>Primer descuento en porcentaje, sin el símbolo %. Vacío o 0 si no hay. Si ninguna línea lleva descuento, la columna no sale en el documento.</td><td class="ej">10</td><td class="sale si">Sí, si hay</td></tr>
+      <tr><td>Precio personalizado</td><td class="ob">Sí (viene del catálogo)</td><td>Precio por unidad <b>sin IVA</b>. Se puede cambiar solo en este documento (precio especial). Con 0 sale «Incluido».</td><td class="ej">412,40</td><td class="sale si">Sí</td></tr>
+      <tr><td>Dto. comercial %</td><td class="ob">No</td><td>Primer descuento en porcentaje, sin el símbolo %. Vacío o 0 si no hay. Si ninguna línea lleva descuento, la columna no sale en el documento.</td><td class="ej">10</td><td class="sale si">Sí, si hay</td></tr>
       <tr><td>Dto. 2 %</td><td class="ob">No</td><td>Segundo descuento, que se aplica <b>después</b> del primero (por ejemplo, pronto pago). 10 % + 5 % no es un 15 %, sino un 14,5 % (ver <a href="#cuentas">cálculos</a>).</td><td class="ej">5</td><td class="sale si">Sí, si hay</td></tr>
       <tr><td>IVA</td><td class="ob">Sí (viene del catálogo)</td><td>Tipo de IVA de esa línea. Si hay tipos distintos en un documento, los totales se separan por tipo.</td><td class="ej">21 %</td><td class="sale si">En los totales</td></tr>
       <tr><td>Importe</td><td class="ob">Se calcula</td><td>Cantidad × precio con los descuentos, sin IVA; el panel lo calcula solo.</td><td class="ej">742,32 €</td><td class="sale si">Sí</td></tr>
