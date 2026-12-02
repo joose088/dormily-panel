@@ -968,9 +968,7 @@ export function crearGestion(x) {
       };
       const limpiarBusqueda = () => { $('d-buscar').value = ''; marcado = 0; pintarRes(); };
       const anadir = (p) => {
-        if (variantesDe(p).length || gruposDe(p).length) { limpiarBusqueda(); elegir(p); return; }
-        d.lineas.push(lineaDeProducto(p, compra)); cambiado.valor = true; pintarLineas();
-        limpiarBusqueda(); $('d-buscar').focus();
+        limpiarBusqueda(); elegir(p);
       };
       // Products with sizes or finishes: pick them before the line is added.
       const elegir = (p) => {
@@ -989,6 +987,8 @@ export function crearGestion(x) {
             gs.map((g, i) => '<label>' + esc(g.nombre) + '<select data-eg="' + i + '">' + (g.obligatoria ? '<option value="">Elige…</option>' : '<option value="">Sin ' + esc(g.nombre.toLowerCase()) + '</option>') +
               g.valores.map((x, xi) => '<option value="' + xi + '">' + esc(x.nombre) + esc(extraTxt(x)) + '</option>').join('') + '</select></label>').join('') +
             '<label>Cantidad<input id="e-cant" inputmode="decimal" value="1"></label>' +
+            '<label>' + (compra ? 'Coste personalizado' : 'Precio personalizado') + ' (sin IVA)<input id="e-precio-pers" inputmode="decimal" placeholder="Del catálogo"></label>' +
+            (compra ? '' : '<label>Dto. comercial %<input id="e-dto" inputmode="decimal" placeholder="0"></label>') +
           '</div><div class="g-eleg-pie"><span id="e-precio"></span><button type="button" class="btn" id="e-cancelar">Cancelar</button><button type="button" class="btn primario" id="e-anadir">Añadir al documento</button></div>';
         caja.hidden = false;
         const leerEleccion = () => {
@@ -996,10 +996,16 @@ export function crearGestion(x) {
           const elegidos = gs.map((g, i) => { const s = caja.querySelector('[data-eg="' + i + '"]').value; return s === '' ? null : [g, g.valores[Number(s)]]; });
           return { v, elegidos };
         };
+        const lineaPersonal = (v, elegidos) => {
+          const l = lineaDeProducto(p, compra, v, elegidos.filter(Boolean), num($('e-cant').value) || 1);
+          const pp = num($('e-precio-pers').value); if (pp > 0) l.precio = pp;
+          if ($('e-dto')) { const x = num($('e-dto').value); if (x > 0 && x < 100) l.dto1 = x; }
+          return l;
+        };
         const precio = () => {
           const { v, elegidos } = leerEleccion();
-          const l = lineaDeProducto(p, compra, v, elegidos.filter(Boolean), num($('e-cant').value) || 1);
-          $('e-precio').innerHTML = (compra ? 'Coste' : 'Precio') + ' por unidad: <b>' + euros(l.precio) + '</b> sin IVA';
+          const l = lineaPersonal(v, elegidos);
+          $('e-precio').innerHTML = (compra ? 'Coste' : 'Precio') + ' por unidad: <b>' + euros(l.precio) + '</b> sin IVA · ' + euros(Math.round(l.precio * (1 + l.iva / 100) * 100) / 100) + ' con IVA' + (l.dto1 ? ' · dto. ' + fPct(l.dto1) : '');
         };
         const cerrarEleccion = () => { caja.hidden = true; caja.innerHTML = ''; $('d-buscar').focus(); };
         const confirmar = () => {
@@ -1007,7 +1013,7 @@ export function crearGestion(x) {
           if (vs.length && !v) { aviso('Elige la medida.'); $('e-var').focus(); return; }
           const falta = gs.findIndex((g, i) => g.obligatoria && !elegidos[i]);
           if (falta >= 0) { aviso('Elige ' + gs[falta].nombre.toLowerCase() + '.'); caja.querySelector('[data-eg="' + falta + '"]').focus(); return; }
-          d.lineas.push(lineaDeProducto(p, compra, v, elegidos.filter(Boolean), num($('e-cant').value) || 1)); cambiado.valor = true; pintarLineas();
+          d.lineas.push(lineaPersonal(v, elegidos)); cambiado.valor = true; pintarLineas();
           cerrarEleccion();
         };
         caja.oninput = precio; caja.onchange = precio;
@@ -1017,7 +1023,7 @@ export function crearGestion(x) {
         };
         $('e-anadir').onclick = confirmar; $('e-cancelar').onclick = cerrarEleccion; $('e-cerrar').onclick = cerrarEleccion;
         precio();
-        const primero = caja.querySelector('select'); if (primero) primero.focus();
+        const primero = caja.querySelector('select, #e-cant'); if (primero) primero.focus();
       };
       $('d-buscar').addEventListener('input', () => { marcado = 0; pintarRes(); });
       $('d-buscar').addEventListener('keydown', (e) => {
