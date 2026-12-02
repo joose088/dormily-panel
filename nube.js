@@ -108,8 +108,9 @@ export function iniciar({ alEntrar, alSalir, alError }) {
   async function entrar() {
     if (dentro) return;
     dentro = true;
-    try { await sembrar(fs); await pasarALandez(fs); } catch (e) { /* Offline or no access: the listeners report it. */ }
+    // The panel opens first: a write never resolves while the database is unreachable, so seeding must not block the entry.
     alEntrar({ nombre: NOMBRES[quien], persona: quien }, adaptador(fs, auth));
+    sembrar(fs).then(() => pasarALandez(fs)).catch(() => { /* Offline or no access: the listeners report it. */ });
   }
 
   $('nombres').addEventListener('click', (e) => {
