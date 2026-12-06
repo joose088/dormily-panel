@@ -43,6 +43,8 @@ En el móvil: **Añadir a pantalla de inicio** (Safari: botón Compartir; Chrome
 **Authentication → Usuarios →** en `panel@dormily.es`, menú ⋮ → **Restablecer contraseña** no sirve (el correo no existe): borra el usuario y créalo otra vez con el código nuevo. Los datos no se pierden.
 
 ## Estadísticas (Cloudflare Pages, gratis y sin tarjeta)
+«Portes y márgenes» lee el precio del gasóleo de `functions/api/gasoleo.js` (datos públicos del Ministerio, sin clave). Si el servicio del Ministerio no responde, se escribe el precio a mano. Nada de esa pantalla se guarda: los datos se pierden al salir.
+
 La pestaña «Estadísticas» pide los datos a `functions/api/estadisticas.js`, una función que se ejecuta en Cloudflare Pages. Comprueba que quien pregunta ha entrado con el código del equipo, lee Shopify y Google Analytics con claves que solo están en Cloudflare y guarda la respuesta 10 minutos. En Vercel esa función no existe: el panel de Vercel pide los datos a https://landez-panel.pages.dev, que solo acepta peticiones de las direcciones del panel (lista ORIGENES en la función).
 
 ### 1. Publicar el panel en Cloudflare
@@ -89,6 +91,8 @@ Valores que ya vienen puestos y solo hay que cambiar si cambia algo: `SHOPIFY_TI
 | `functions/api/estadisticas.js` | Datos de la pestaña Estadísticas (Shopify, Google Analytics y Meta), en Cloudflare Pages |
 | `index.html` | La página: entrada, tareas, calendario y notas |
 | `gestion.js` | Sección Gestión: productos, clientes y el editor de presupuestos, pedidos y albaranes |
+| `portes.js` | Gestión → «Portes y márgenes»: km, vehículo, gasóleo, margen, IVA y recargo de equivalencia; recalcula el PVP de toda la tarifa reparte el porte según el volumen de las medidas elegidas; solo visualiza, no cambia precios |
+| `functions/api/gasoleo.js` | Precio medio del gasóleo A (Murcia, Alicante, Valencia, Albacete) del Ministerio, en Cloudflare Pages; caché de 1 hora |
 | `documento.js` | Plantilla A4 de los documentos (cabecera y pie en cada hoja, totales, firma) |
 | `plantilla.html` | La plantilla con datos inventados, para verla o imprimirla |
 | `nube.js` | Entrada con nombre y código, y conexión con Firestore |

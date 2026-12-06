@@ -3,6 +3,7 @@
 // Recibe del panel (index.html) su estado y sus utilidades; devuelve la vista y los formularios.
 import { documentoHTML, ESTILOS_DOCUMENTO, calcular, EMPRESA, TIPOS, PREFIJO_COMPRA, PREFIJO_SIMPLIFICADA, esCompra, esSimplificada, tituloDe } from './documento.js';
 import { crearVentas, ESTILOS_VENTAS } from './ventas.js';
+import { crearPortes, ESTILOS_PORTES } from './portes.js';
 import { desglose, precioExtra, costeNeto, costeCompra, datosCalculo, escandalloDe, ESCANDALLO_BASE, TIPOS_COSTE, REDONDEOS } from './escandallo.js';
 
 export const CATEGORIAS = ['Colchones', 'Canapés', 'Bases y somieres', 'Cabezales', 'Almohadas', 'Textil', 'Accesorios', 'Servicios'];
@@ -140,12 +141,13 @@ export function crearGestion(x) {
   /* ---------- Vista ---------- */
   function renderGestion() {
     const G = S.gestion;
-    const subs = [['documentos', 'Documentos', S.documentos.length], ['ventas', 'Ventas', null], ['productos', 'Productos', S.productos.length], ['escandallos', 'Escandallos', null], ['clientes', 'Clientes', S.clientes.length], ['empresa', 'Datos de la empresa', null]];
+    const subs = [['documentos', 'Documentos', S.documentos.length], ['ventas', 'Ventas', null], ['productos', 'Productos', S.productos.length], ['escandallos', 'Escandallos', null], ['portes', 'Portes y márgenes', null], ['clientes', 'Clientes', S.clientes.length], ['empresa', 'Datos de la empresa', null]];
     const acciones = {
       documentos: '<button class="btn primario" type="button" data-nuevo="presupuesto">+ Presupuesto</button><button class="btn" type="button" data-nuevo="pedido">+ Pedido de venta</button><button class="btn" type="button" data-nuevo="pedidoCompra">+ Pedido de compra</button><button class="btn" type="button" data-nuevo="albaran">+ Albarán</button><button class="btn" type="button" data-nuevo="factura">+ Factura</button>',
       productos: '<button class="btn primario" type="button" data-nuevo="producto">+ Producto</button>' +
         (S.escribir && S.listo.productos && copiasSobrantes().sobran.length ? '<button class="btn" type="button" data-g-repetidos="1">Quitar repetidos (' + copiasSobrantes().sobran.length + ')</button>' : ''),
       escandallos: '',
+      portes: '',
       ventas: '',
       clientes: '<button class="btn primario" type="button" data-nuevo="cliente">+ Cliente</button>',
       empresa: ''
@@ -156,6 +158,7 @@ export function crearGestion(x) {
     if (G.sub === 'productos') html += vistaProductos();
     else if (G.sub === 'escandallos') html += vistaEscandallos();
     else if (G.sub === 'ventas') html += panelVentas.vista();
+    else if (G.sub === 'portes') html += panelPortes.vista();
     else if (G.sub === 'clientes') html += vistaClientes();
     else if (G.sub === 'empresa') html += vistaEmpresa();
     else html += vistaDocumentos();
@@ -487,6 +490,9 @@ export function crearGestion(x) {
   const resumenEsc = (e) => [sumaTipo(e, 'fijo') ? euros(sumaTipo(e, 'fijo')) + ' por unidad' : '', sumaTipo(e, 'compra') ? fPct(sumaTipo(e, 'compra')) + ' de la compra' : '',
     sumaTipo(e, 'venta') ? fPct(sumaTipo(e, 'venta')) + ' de la venta' : '', 'margen ' + fPct(Number(e.margen) || 0)].filter(Boolean).join(' · ');
   const CATS_ESC = CATEGORIAS.filter((c) => c !== 'Servicios');
+  // Price with VAT that the panel uses today for a size (the section «Portes y márgenes» compares against it).
+  const actualConIva = (p, v) => { const pr = precioDe(p, v); return pr ? Math.round(pr * (1 + Number(p.iva ?? 21) / 100) * 100) / 100 : 0; };
+  const panelPortes = crearPortes({ S, $, esc, euros, col, escribir, aviso, render, plantillas, variantesDe, nombreVariante, actualConIva, CATS: CATS_ESC, ESCANDALLO_BASE });
   const claseMargen = (c) => (!c.valido ? '' : c.beneficio < 0 ? 'malo' : c.margen < 10 ? 'justo' : 'bien');
 
   // One row per size (or one row for a product without sizes): purchase, other costs, total, price and what is left.
@@ -1237,12 +1243,14 @@ export function crearGestion(x) {
     if (b.dataset.gtipo) { S.gestion.tipo = b.dataset.gtipo; render(); return true; }
     if (b.dataset.gcat) { S.gestion.categoria = b.dataset.gcat; render(); return true; }
     if (panelVentas.alClic(b)) return true;
+    if (panelPortes.alClic(b)) return true;
     if (b.dataset.escCat) { formEscCategoria(b.dataset.escCat); return true; }
     if (b.dataset.escProd) { const p = producto(b.dataset.escProd); if (p) formEscProducto(p); return true; }
     if (b.dataset.gRepetidos) { quitarRepetidos(); return true; }
     return false;
   }
   function alEscribir(e) {
+    if (S.gestion.sub === 'portes' && panelPortes.alEscribir(e)) return true;
     if (e.target.id !== 'g-buscar') return false;
     S.gestion.buscar = e.target.value;
     const pos = e.target.selectionStart;
@@ -1386,4 +1394,4 @@ export const ESTILOS_GESTION = `
     .g-imp { grid-column: span 2; }
   }
   @media (max-width: 640px) { .g-tres { grid-template-columns: 1fr; } .g-buscar { margin-left: 0; width: 100%; } }
-` + ESTILOS_VENTAS;
+` + ESTILOS_VENTAS + ESTILOS_PORTES;
