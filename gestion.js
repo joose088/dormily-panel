@@ -880,6 +880,7 @@ export function crearGestion(x) {
       '<div id="d-lineas" class="g-lineas"></div>' +
       '<div class="g-cierre"><div class="campos g-tres">' +
         campo('d-forma', 'Forma de pago', d.formaPago, ' maxlength="200"') +
+        '<label class="chk-linea campo"><input type="checkbox" id="d-recargo"' + (d.recargo ? ' checked' : '') + ro + '> Sumar el recargo de equivalencia (5,2 % con IVA 21 %, 1,4 % con 10 %, 0,5 % con 4 %)</label>' +
         (tipo === 'pedido' ? campo('d-pagado', 'Pagado a cuenta (€)', decimal(d.pagado), ' inputmode="decimal"') : factura ? campo('d-pagado', 'Cobrado (€)', decimal(d.pagado), ' inputmode="decimal"') : '') +
         (S.escribir ? '<div class="campo"><label for="d-dtocom">Descuento comercial a todas las líneas (%)</label><div class="g-dtocom"><input id="d-dtocom" inputmode="decimal" placeholder="Ej.: 10"><button type="button" class="btn" id="d-dtocom-aplicar">Aplicar</button></div></div>' : '') +
         (tipo === 'albaran' ? '<label class="chk-linea campo"><input type="checkbox" id="d-valorado"' + (d.valorado ? ' checked' : '') + ro + '> Albarán con precios</label>' : '') +
@@ -925,10 +926,10 @@ export function crearGestion(x) {
       pintarTotales();
     }
     function pintarTotales() {
-      const c = calcular(Object.assign({}, d, { pagado: tipo === 'pedido' || factura ? num(v('d-pagado')) : 0 }));
+      const c = calcular(Object.assign({}, d, { pagado: tipo === 'pedido' || factura ? num(v('d-pagado')) : 0, recargo: $('d-recargo') ? $('d-recargo').checked : !!d.recargo }));
       c.lineas.forEach((l, i) => { const el = form.querySelector('[data-imp="' + i + '"]'); if (el) el.textContent = l.precio ? euros(l.importe) : 'Incluido'; });
       $('d-totales').innerHTML = '<div><span>Bruto</span><b>' + euros(c.bruto) + '</b></div>' + (c.descuento ? '<div><span>Descuentos</span><b>−' + euros(c.descuento) + '</b></div>' : '') +
-        c.tramos.map((t) => '<div><span>Base ' + t.tipo + ' %</span><b>' + euros(t.base) + '</b></div><div><span>IVA ' + t.tipo + ' %</span><b>' + euros(t.cuota) + '</b></div>').join('') +
+        c.tramos.map((t) => '<div><span>Base ' + t.tipo + ' %</span><b>' + euros(t.base) + '</b></div><div><span>IVA ' + t.tipo + ' %</span><b>' + euros(t.cuota) + '</b></div>' + (t.tasa ? '<div><span>Recargo equiv. ' + t.tasa + ' %</span><b>' + euros(t.rec) + '</b></div>' : '')).join('') +
         '<div class="g-total"><span>Total</span><b>' + euros(c.total) + '</b></div>' + (c.pagado ? '<div><span>Pendiente</span><b>' + euros(c.pendiente) + '</b></div>' : '') + margenInterno(c);
     }
     // Internal only (never printed): what the lines cost us against what they are sold for, after discounts and without VAT.
@@ -1110,6 +1111,7 @@ export function crearGestion(x) {
       $('d-bultos').value = decimal(l.bultos); $('d-peso').value = decimal(l.pesoBruto); $('d-volumen').value = decimal(l.volumen);
     };
     if ($('d-pagado')) $('d-pagado').addEventListener('input', pintarTotales);
+    if ($('d-recargo')) $('d-recargo').addEventListener('change', pintarTotales);
     // Commercial discount: goes into «Dto. 1» of every line with a price (each line can still be changed by hand afterwards).
     if ($('d-dtocom-aplicar')) {
       const aplicarDto = () => {
@@ -1136,6 +1138,7 @@ export function crearGestion(x) {
         lineas: d.lineas.map((l) => ({ productoId: l.productoId || '', varianteId: l.varianteId || '', coste: Number(l.coste) || 0, precioCatalogo: l.precioCatalogo ?? '', ref: String(l.ref || '').trim(), descripcion: String(l.descripcion || '').trim(), detalle: String(l.detalle || '').trim(),
           cantidad: Number(l.cantidad) || 0, precio: Number(l.precio) || 0, dto1: Number(l.dto1) || 0, dto2: Number(l.dto2) || 0, iva: Number(l.iva ?? 21) }))
       });
+      r.recargo = !!($('d-recargo') && $('d-recargo').checked);
       if (tipo === 'presupuesto') r.validoHasta = v('d-valido');
       if (tipo === 'pedido') { r.entregaPrevista = v('d-entrega'); r.pagado = num(v('d-pagado')); }
       if (factura) { r.modalidad = v('d-modalidad') || 'simplificada'; r.fechaOperacion = v('d-operacion'); r.pagado = num(v('d-pagado')); r.logistica = {}; }
@@ -1205,7 +1208,7 @@ export function crearGestion(x) {
       const a = b.dataset.convertir;
       const nuevoDoc = nuevoDocumento(a, Object.assign({
         cliente: r.cliente, clienteId: r.clienteId, lineas: r.lineas, suReferencia: r.suReferencia, referencia: r.numero, origenId: r.id,
-        formaPago: r.formaPago, pagado: r.pagado || 0, comercial: r.comercial
+        formaPago: r.formaPago, pagado: r.pagado || 0, comercial: r.comercial, recargo: !!r.recargo
       }, a === 'factura' ? {} : { envio: r.envio, logistica: r.logistica }));
       editorDocumento(null, nuevoDoc);
       aviso(a === 'factura' ? 'Revisa la factura (simplificada o completa) y pulsa Guardar.' : 'Revisa el ' + TIPOS[a].titulo.toLowerCase() + ' y pulsa Guardar.');

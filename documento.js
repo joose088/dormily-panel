@@ -39,7 +39,9 @@ const verFecha = (iso) => (iso ? fechaCorta.format(new Date(iso + 'T12:00:00')) 
 const redondeo = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 const dias = (desde, hasta) => Math.round((new Date(hasta + 'T12:00:00') - new Date(desde + 'T12:00:00')) / 86400000);
 
-// Importes: precio sin IVA por unidad, dos descuentos en cadena (%) e IVA (%) por línea.
+// Recargo de equivalencia que acompaña a cada tipo de IVA (régimen de comerciantes minoristas).
+export const RECARGO_EQ = { 21: 5.2, 10: 1.4, 4: 0.5, 0: 0 };
+// Importes: precio sin IVA por unidad, dos descuentos en cadena (%) e IVA (%) por línea; con doc.recargo se suma el recargo de equivalencia a cada base.
 export function calcular(doc) {
   const lineas = (doc.lineas || []).map((l) => {
     const cantidad = Number(l.cantidad) || 0, precio = Number(l.precio) || 0;
@@ -48,13 +50,17 @@ export function calcular(doc) {
   });
   const porIva = {};
   for (const l of lineas) porIva[l.iva] = redondeo((porIva[l.iva] || 0) + l.importe);
-  const tramos = Object.entries(porIva).map(([tipo, base]) => ({ tipo: Number(tipo), base, cuota: redondeo(base * Number(tipo) / 100) }));
+  const tramos = Object.entries(porIva).map(([tipo, base]) => {
+    const tasa = doc.recargo ? RECARGO_EQ[Number(tipo)] || 0 : 0;
+    return { tipo: Number(tipo), base, cuota: redondeo(base * Number(tipo) / 100), tasa, rec: redondeo(base * tasa / 100) };
+  });
   const bruto = redondeo(lineas.reduce((s, l) => s + l.bruto, 0));
   const base = redondeo(tramos.reduce((s, t) => s + t.base, 0));
   const cuota = redondeo(tramos.reduce((s, t) => s + t.cuota, 0));
-  const total = redondeo(base + cuota);
+  const recargo = redondeo(tramos.reduce((s, t) => s + t.rec, 0));
+  const total = redondeo(base + cuota + recargo);
   const pagado = redondeo(Number(doc.pagado) || 0);
-  return { lineas, tramos, bruto, descuento: redondeo(bruto - base), base, cuota, total, pagado, pendiente: redondeo(total - pagado) };
+  return { lineas, tramos, bruto, descuento: redondeo(bruto - base), base, cuota, recargo, total, pagado, pendiente: redondeo(total - pagado) };
 }
 
 const fila = (k, v) => (v ? '<div><dt>' + esc(k) + '</dt><dd>' + dato(v) + '</dd></div>' : '');
@@ -135,7 +141,7 @@ export function documentoHTML(doc, empresa = EMPRESA) {
   const totales = conPrecios ? '<div class="totales">' +
     '<div><span>Bruto</span><b>' + euros.format(c.bruto) + '</b></div>' +
     (c.descuento ? '<div><span>Descuentos</span><b>−' + euros.format(c.descuento) + '</b></div>' : '') +
-    c.tramos.map((t) => '<div><span>Base imponible' + (c.tramos.length > 1 ? ' ' + t.tipo + ' %' : '') + '</span><b>' + euros.format(t.base) + '</b></div><div><span>IVA ' + cifra.format(t.tipo) + ' %</span><b>' + euros.format(t.cuota) + '</b></div>').join('') +
+    c.tramos.map((t) => '<div><span>Base imponible' + (c.tramos.length > 1 ? ' ' + t.tipo + ' %' : '') + '</span><b>' + euros.format(t.base) + '</b></div><div><span>IVA ' + cifra.format(t.tipo) + ' %</span><b>' + euros.format(t.cuota) + '</b></div>' + (t.tasa ? '<div><span>Recargo de equivalencia ' + cifra.format(t.tasa) + ' %</span><b>' + euros.format(t.rec) + '</b></div>' : '')).join('') +
     '<div class="total"><span>Total' + (doc.tipo === 'pedido' ? ' pedido' : esSimplificada(doc) ? ' (IVA incluido)' : factura ? ' factura' : '') + '</span><b>' + euros.format(c.total) + '</b></div>' +
     (c.pagado ? '<div><span>' + (factura ? 'Cobrado' : 'Pagado') + '</span><b>' + euros.format(c.pagado) + '</b></div><div class="pendiente"><span>Pendiente</span><b>' + euros.format(c.pendiente) + '</b></div>' : '') +
     '</div>' : '';
