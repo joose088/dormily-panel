@@ -4,7 +4,10 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, getDoc, writeBatch, arrayUnion, query, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { FIREBASE, CUENTA_EQUIPO, NOMBRES } from './config.js';
-import { SEMILLA, CAMBIOS_LANDEZ } from './semilla.js';
+import { SEMILLA as SEMILLA_BASE, CAMBIOS_LANDEZ } from './semilla.js';
+import { HOTELES } from './hoteles-semilla.js';
+// La lista de hoteles se carga una sola vez, como el resto de datos iniciales.
+const SEMILLA = Object.assign({}, SEMILLA_BASE, { hoteles: HOTELES });
 
 const CLAVE_QUIEN = 'dormily-panel-quien';
 const leerQuien = () => { try { return localStorage.getItem(CLAVE_QUIEN); } catch (e) { return null; } };

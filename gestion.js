@@ -145,7 +145,8 @@ export function crearGestion(x) {
     const acciones = {
       documentos: '<button class="btn primario" type="button" data-nuevo="presupuesto">+ Presupuesto</button><button class="btn" type="button" data-nuevo="pedido">+ Pedido de venta</button><button class="btn" type="button" data-nuevo="pedidoCompra">+ Pedido de compra</button><button class="btn" type="button" data-nuevo="albaran">+ Albarán</button><button class="btn" type="button" data-nuevo="factura">+ Factura</button>',
       productos: '<button class="btn primario" type="button" data-nuevo="producto">+ Producto</button>' +
-        (S.escribir && S.listo.productos && copiasSobrantes().sobran.length ? '<button class="btn" type="button" data-g-repetidos="1">Quitar repetidos (' + copiasSobrantes().sobran.length + ')</button>' : ''),
+        (S.escribir && S.listo.productos && copiasSobrantes().sobran.length ? '<button class="btn" type="button" data-g-repetidos="1">Quitar repetidos (' + copiasSobrantes().sobran.length + ')</button>' : '') +
+        (S.escribir && S.listo.productos && preciosSospechosos().length ? '<button class="btn" type="button" data-g-manuales="1">Quitar precios a mano ≥ PVP mín. (' + preciosSospechosos().length + ')</button>' : ''),
       escandallos: '',
       portes: '',
       ventas: '',
@@ -672,6 +673,26 @@ export function crearGestion(x) {
       for (const x of orden.slice(1)) (x.u ? usadas : sobran).push({ p: x.p, queda: orden[0].p });
     }
     return { sobran, usadas };
+  }
+  // Variants whose hand-typed price (without VAT) is at or above the supplier's minimum retail price (which already has VAT):
+  // the minimum was probably typed as the price, so VAT would be added twice.
+  function preciosSospechosos() {
+    return S.productos.filter((p) => variantesDe(p).some((v) => Number(v.precio) > 0 && Number(v.pvpMin) > 0 && Number(v.precio) >= Number(v.pvpMin) - 1));
+  }
+  async function quitarPreciosSospechosos() {
+    if (!S.escribir || !S.listo.productos) { aviso('Espera a que terminen de cargar los productos.'); return; }
+    const lista = preciosSospechosos();
+    if (!lista.length) { aviso('No hay precios puestos a mano que igualen o superen el PVP mínimo.'); return; }
+    if (!confirm('Hay ' + lista.length + ' productos con algún precio puesto a mano igual o mayor que el PVP mínimo del proveedor (que ya lleva IVA). ' +
+      'Se quitará ese precio a mano y pasarán a calcularse con el escandallo (nunca por debajo del PVP mínimo). ¿Quitarlos?')) return;
+    await escribir(async () => {
+      for (let i = 0; i < lista.length; i += 20) {
+        await Promise.all(lista.slice(i, i + 20).map((p) => col('productos').doc(p.id).update({
+          variantes: (p.variantes || []).map((v) => (Number(v.precio) > 0 && Number(v.pvpMin) > 0 && Number(v.precio) >= Number(v.pvpMin) - 1 ? Object.assign({}, v, { precio: 0 }) : v)),
+          actualizado: new Date().toISOString()
+        })));
+      }
+    }, 'Precios a mano quitados en ' + lista.length + ' productos', 'quitó precios a mano ≥ PVP mínimo en ' + lista.length + ' productos');
   }
   async function quitarRepetidos() {
     if (!S.escribir || !S.listo.productos || !S.listo.documentos) { aviso('Espera a que terminen de cargar los productos y los documentos.'); return; }
@@ -1250,6 +1271,7 @@ export function crearGestion(x) {
     if (b.dataset.escCat) { formEscCategoria(b.dataset.escCat); return true; }
     if (b.dataset.escProd) { const p = producto(b.dataset.escProd); if (p) formEscProducto(p); return true; }
     if (b.dataset.gRepetidos) { quitarRepetidos(); return true; }
+    if (b.dataset.gManuales) { quitarPreciosSospechosos(); return true; }
     return false;
   }
   function alEscribir(e) {

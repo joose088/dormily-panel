@@ -415,6 +415,7 @@
 <script type="module">
 import { iniciar } from './nube.js';
 import { crearGestion, ESTILOS_GESTION } from './gestion.js';
+import { crearHoteles, ESTILOS_HOTELES } from './hoteles.js';
 
 // Light / dark switch: the choice is kept in this browser.
 function pintarTema() {
@@ -482,8 +483,8 @@ const resumenClasif = (m) => {
 const IVAS = [['21', '21 %'], ['10', '10 %'], ['4', '4 %'], ['0', 'Sin IVA']];
 const REDES = ['Instagram y TikTok', 'Instagram', 'TikTok', 'Facebook', 'YouTube'];
 const FORMATOS = ['Vídeo vertical', 'Carrusel', 'Foto', 'Historia'];
-const VISTAS = [['tareas', 'Tareas'], ['estadisticas', 'Estadísticas'], ['gestion', 'Gestión'], ['calendario', 'Calendario'], ['compras', 'Compras'], ['contabilidad', 'Contabilidad'], ['proveedores', 'Proveedores'], ['contenido', 'Contenido'], ['notas', 'Notas'], ['enlaces', 'Enlaces'], ['actividad', 'Actividad']];
-const COLS = ['tareas', 'eventos', 'notas', 'movimientos', 'proveedores', 'compras', 'contenido', 'enlaces', 'productos', 'clientes', 'documentos', 'ajustes'];
+const VISTAS = [['tareas', 'Tareas'], ['estadisticas', 'Estadísticas'], ['gestion', 'Gestión'], ['calendario', 'Calendario'], ['compras', 'Compras'], ['contabilidad', 'Contabilidad'], ['proveedores', 'Proveedores'], ['hoteles', 'Hoteles'], ['contenido', 'Contenido'], ['notas', 'Notas'], ['enlaces', 'Enlaces'], ['actividad', 'Actividad']];
+const COLS = ['tareas', 'eventos', 'notas', 'movimientos', 'proveedores', 'hoteles', 'compras', 'contenido', 'enlaces', 'productos', 'clientes', 'documentos', 'ajustes'];
 const MAX_PDF = 700 * 1024;
 
 const S = {
@@ -1184,7 +1185,7 @@ function renderEstadisticas() {
 }
 
 /* ---------- Render ---------- */
-const VISTA_FN = { tareas: renderTareas, estadisticas: renderEstadisticas, gestion: () => G.render(), calendario: renderCalendario, compras: renderCompras, contabilidad: renderContabilidad, proveedores: renderProveedores, contenido: renderContenido, notas: renderNotas, enlaces: renderEnlaces, actividad: renderActividad };
+const VISTA_FN = { tareas: renderTareas, estadisticas: renderEstadisticas, gestion: () => G.render(), calendario: renderCalendario, compras: renderCompras, contabilidad: renderContabilidad, proveedores: renderProveedores, hoteles: () => Ho.render(), contenido: renderContenido, notas: renderNotas, enlaces: renderEnlaces, actividad: renderActividad };
 function render() {
   renderCifras();
   renderPestanas();
@@ -1659,6 +1660,12 @@ Object.assign(ABRIR, G.abrir);
 Object.assign(NUEVO, G.nuevo);
 document.head.insertAdjacentHTML('beforeend', '<style>' + ESTILOS_GESTION + '</style>');
 
+/* ---------- Hoteles (lista de contactos para llamar) en hoteles.js ---------- */
+const Ho = crearHoteles({ S, $, esc, escribir, col, aviso, render, nuevoId, hoyIso, textoFecha, cabecera, abrirHoja });
+ABRIR.hoteles = Ho.abrir;
+NUEVO.hotel = () => Ho.abrir();
+document.head.insertAdjacentHTML('beforeend', '<style>' + ESTILOS_HOTELES + '</style>');
+
 /* ---------- Events ---------- */
 document.addEventListener('click', (e) => {
   const fila = e.target.closest('tr[data-abrir]');
@@ -1675,7 +1682,7 @@ document.addEventListener('click', (e) => {
   }
   if (b.dataset.persona) { S.persona = b.dataset.persona; guardarLocal('persona', S.persona); return render(); }
   if (b.id === 'quitar-venc') { S.soloVencidas = false; return render(); }
-  if (G.alClic(b)) return;
+  if (G.alClic(b) || Ho.alClic(b)) return;
   if (b.dataset.verAdj) { const [id, i] = b.dataset.verAdj.split(':'); const n = S.notas.find((y) => y.id === id); const a = n && (n.adjuntos || [])[Number(i)]; if (a) verAdjunto(a); return; }
   if (b.dataset.abrir) { const [c, id] = b.dataset.abrir.split(':'); const x = S[c].find((y) => y.id === id); if (x) ABRIR[c](x); return; }
   if (b.dataset.nuevo) { if (S.escribir) NUEVO[b.dataset.nuevo](); return; }
@@ -1706,9 +1713,10 @@ document.addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.matches && e.target.matches('tr[data-abrir]')) e.target.click();
 });
-document.addEventListener('input', (e) => { if (!e.target.closest('#capa')) G.alEscribir(e); });
+document.addEventListener('input', (e) => { if (!e.target.closest('#capa')) G.alEscribir(e) || Ho.alEscribir(e); });
 document.addEventListener('change', (e) => {
   if (e.target.closest('#capa')) return;
+  if (Ho.alCambiar(e)) return;
   if (e.target.id === 'f-area') { S.area = e.target.value; render(); }
   if (e.target.id === 'f-hechas') { S.verHechas = e.target.checked; guardarLocal('verHechas', S.verHechas); render(); }
   if (e.target.id === 'f-cerrados') { S.verCerrados = e.target.checked; render(); }
