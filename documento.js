@@ -29,6 +29,8 @@ export const esCompra = (d) => !!d && d.tipo === 'pedido' && d.sentido === 'comp
 export const esSimplificada = (d) => !!d && d.tipo === 'factura' && d.modalidad === 'simplificada';
 export const tituloDe = (d) => (esCompra(d) ? 'Pedido de compra' : esSimplificada(d) ? 'Factura simplificada' : (TIPOS[d.tipo] || TIPOS.presupuesto).titulo);
 
+import { tela, nombreTela, fotoTela } from './telas.js';
+
 const euros = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', useGrouping: 'always' });
 const fechaCorta = new Intl.DateTimeFormat('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
 const cifra = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2, useGrouping: 'always' });
@@ -125,9 +127,11 @@ export function documentoHTML(doc, empresa = EMPRESA) {
     (conPrecios ? '<th class="num">Precio</th>' + (conDto1 ? '<th class="num">Dto. com.</th>' : '') + (conDto2 ? '<th class="num">Dto. 2</th>' : '') +
       ((conDto1 || conDto2) ? '<th class="num">Neto</th>' : '') + '<th class="num">Importe</th>' : '') + '</tr></thead>';
   const detalle = (d) => (Array.isArray(d) ? d : String(d || '').split('\n')).filter(Boolean).map((x) => '<span class="det">' + dato(x) + '</span>').join('');
+  // Tela elegida para un cabezal: foto y nombre debajo de las características.
+  const muestra = (id) => { const t = id && tela(id); return t ? '<span class="tela"><img src="' + esc(fotoTela(t)) + '" alt=""><span><b>Tela: ' + esc(nombreTela(t)) + '</b><br>Serie ' + t.serie + (t.aprox ? ' · imagen aproximada' : '') + '</span></span>' : ''; };
   const filas = c.lineas.map((l) => '<tr>' +
     (conFotos ? '<td class="foto">' + (l.imagen ? '<img src="' + esc(l.imagen) + '" alt="">' : '') + '</td>' : '') +
-    '<td class="art">' + dato(l.ref) + '</td><td class="desc"><b>' + dato(l.descripcion) + '</b>' + detalle(l.detalle) + '</td>' +
+    '<td class="art">' + dato(l.ref) + '</td><td class="desc"><b>' + dato(l.descripcion) + '</b>' + detalle(l.detalle) + muestra(l.tela) + '</td>' +
     '<td class="num">' + cifra.format(l.cantidad) + '</td>' +
     (conPrecios ? (l.precio
       ? '<td class="num">' + euros.format(l.precio) + '</td>' + (conDto1 ? '<td class="num">' + (Number(l.dto1) ? cifra.format(l.dto1) + ' %' : '') + '</td>' : '') +
@@ -214,6 +218,8 @@ table.lineas { width: 100%; border-collapse: collapse; font-variant-numeric: tab
 .lineas .foto img { width: 16mm; height: 16mm; object-fit: contain; display: block; }
 .lineas .desc b { font-weight: 700; }
 .lineas .det { display: block; color: var(--gris); font-size: 8pt; padding-left: 3mm; }
+.lineas .tela { display: flex; align-items: center; gap: 2.5mm; margin-top: 1.5mm; padding-left: 3mm; font-size: 8pt; break-inside: avoid; }
+.lineas .tela img { width: 24mm; height: 18mm; object-fit: cover; border-radius: 1.5mm; border: 0.5px solid var(--linea); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .lineas .incluido { font-style: italic; }
 .lineas .vacio { color: var(--gris); text-align: center; }
 

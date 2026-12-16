@@ -3,6 +3,7 @@
 // Recibe del panel (index.html) su estado y sus utilidades; devuelve la vista y los formularios.
 import { documentoHTML, ESTILOS_DOCUMENTO, calcular, EMPRESA, TIPOS, PREFIJO_COMPRA, PREFIJO_SIMPLIFICADA, esCompra, esSimplificada, tituloDe } from './documento.js';
 import { crearVentas, ESTILOS_VENTAS } from './ventas.js';
+import { TELAS, tela, nombreTela, fotoTela } from './telas.js';
 import { crearPortes, ESTILOS_PORTES } from './portes.js';
 import { desglose, precioExtra, costeNeto, costeCompra, datosCalculo, escandalloDe, ESCANDALLO_BASE, TIPOS_COSTE, REDONDEOS } from './escandallo.js';
 
@@ -822,6 +823,37 @@ export function crearGestion(x) {
     return alguno ? { bultos: r(bultos) || '', pesoBruto: r(peso) || '', volumen: r(volumen) || '' } : {};
   }
 
+  // Telas de los cabezales. La serie de la tela (1, 2 o 3) decide el precio.
+  const llevaTela = (p, texto) => (p && p.categoria === 'Cabezales') || /cabe(zal|cero)/i.test(texto || '');
+  const varianteDeSerie = (p, v, t) => (v && t ? variantesDe(p).find((x) => x.medida === v.medida && x.version === 'Serie ' + t.serie) || v : v);
+  const botonTela = (id, attr) => { const t = id && tela(id); return '<button type="button" class="g-tela" ' + attr + '>' + (t ? '<img src="' + esc(fotoTela(t)) + '" alt=""><span>Tela: ' + esc(nombreTela(t)) + ' · serie ' + t.serie + '</span>' : '<span>Elegir tela…</span>') + '</button>'; };
+  function elegirTela(actual, alElegir) {
+    const capa = document.createElement('div');
+    capa.className = 'g-telas';
+    capa.innerHTML = '<div class="g-telas-caja" role="dialog" aria-label="Elegir tela"><div class="g-telas-cab"><input type="search" placeholder="Busca por tela o color" aria-label="Buscar tela">' +
+      '<button type="button" class="btn" data-t="">Sin tela</button><button type="button" class="p-x" aria-label="Cerrar">×</button></div><div class="g-telas-lista"></div></div>';
+    const lista = capa.querySelector('.g-telas-lista'), buscar = capa.querySelector('input');
+    const pintar = () => {
+      const q = sinTildes(buscar.value.trim());
+      const vistas = TELAS.filter((t) => sinTildes(nombreTela(t) + ' serie ' + t.serie).includes(q));
+      lista.innerHTML = [...new Set(vistas.map((t) => t.familia))].map((f) => {
+        const de = vistas.filter((t) => t.familia === f);
+        return '<h4>' + esc(f) + ' <small>serie ' + de[0].serie + '</small></h4><div class="g-telas-rejilla">' +
+          de.map((t) => '<button type="button" data-t="' + t.id + '"' + (t.id === actual ? ' class="marcada"' : '') + '><img loading="lazy" src="' + esc(fotoTela(t)) + '" alt=""><span>' + esc(t.color) + (t.aprox ? ' *' : '') + '</span></button>').join('') + '</div>';
+      }).join('') + (vistas.some((t) => t.aprox) ? '<p class="p-ayuda">* Imagen aproximada generada por ordenador: confirma el color con la muestra física.</p>' : '') || '<p class="vacio">Ninguna tela coincide.</p>';
+    };
+    const cerrar = () => capa.remove();
+    buscar.oninput = pintar;
+    capa.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); cerrar(); } else if (e.key === 'Enter' && e.target === buscar) e.preventDefault(); });
+    capa.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (e.target === capa || (b && b.classList.contains('p-x'))) return cerrar();
+      if (b && b.dataset.t != null) { cerrar(); alElegir(b.dataset.t); }
+    });
+    ($('hoja').closest('dialog') || document.body).appendChild(capa);
+    pintar(); buscar.focus();
+  }
+
   function paraImprimir(d) {
     return Object.assign({}, d, { lineas: (d.lineas || []).map((l) => Object.assign({}, l, { imagen: (l.productoId && (producto(l.productoId) || {}).foto) || '' })),
       comercial: (PERSONAS[d.comercial] || {}).n || d.comercial || '' });
@@ -934,7 +966,7 @@ export function crearGestion(x) {
           return '<div class="g-linea" data-i="' + i + '">' +
             '<span class="g-mini-foto">' + foto + '</span>' +
             '<input data-k="ref" value="' + esc(l.ref) + '" placeholder="Ref." aria-label="Referencia"' + ro + '>' +
-            '<span class="g-desc"><input data-k="descripcion" value="' + esc(l.descripcion) + '" placeholder="Descripción" aria-label="Descripción"' + ro + '><textarea data-k="detalle" rows="2" placeholder="Características" aria-label="Características"' + ro + '>' + esc(l.detalle || '') + '</textarea></span>' +
+            '<span class="g-desc"><input data-k="descripcion" value="' + esc(l.descripcion) + '" placeholder="Descripción" aria-label="Descripción"' + ro + '><textarea data-k="detalle" rows="2" placeholder="Características" aria-label="Características"' + ro + '>' + esc(l.detalle || '') + '</textarea>' + (llevaTela(p, l.descripcion) && (S.escribir || l.tela) ? botonTela(l.tela, 'data-tela="' + i + '"' + (S.escribir ? '' : ' disabled')) : '') + '</span>' +
             '<input data-k="cantidad" inputmode="decimal" value="' + esc(decimal(l.cantidad)) + '" placeholder="Cant." aria-label="Cantidad"' + ro + '>' +
             '<input data-k="precio" inputmode="decimal" value="' + esc(decimal(l.precio)) + '" placeholder="Precio" aria-label="Precio personalizado sin IVA"' + marcaPrecio(l) + ro + '>' +
             '<input data-k="dto1" inputmode="decimal" value="' + esc(decimal(l.dto1 || '')) + '" placeholder="Dto. com. %" aria-label="Descuento comercial"' + ro + '>' +
@@ -964,6 +996,19 @@ export function crearGestion(x) {
       return '<div class="g-margen' + (m < 0 ? ' malo' : pct < 15 ? ' justo' : '') + '"><span>Margen sobre la compra (no sale en el documento)</span><b>' + euros(m) + ' · ' + fPct(pct) + '</b>' +
         '<small>Compra ' + euros(coste) + (conCoste.length < d.lineas.length ? ' · solo las líneas con coste' : '') + '. Sin restar envío, publicidad ni comisiones: eso está en el escandallo.</small></div>';
     }
+    // Al cambiar de tela, la línea pasa a la medida de esa serie; un precio puesto a mano no se toca.
+    function ponerTela(l, id) {
+      if (id) l.tela = id; else delete l.tela;
+      const p = l.productoId && producto(l.productoId);
+      const v = p && l.varianteId && variantesDe(p).find((x) => x.id === l.varianteId);
+      const nueva = varianteDeSerie(p, v, id && tela(id));
+      if (nueva && nueva !== v) {
+        const x = lineaDeProducto(p, compra, nueva, [], l.cantidad);
+        if (!cambiadoAMano(l)) l.precio = x.precio;
+        Object.assign(l, { varianteId: x.varianteId, ref: x.ref, coste: x.coste, precioCatalogo: x.precioCatalogo, detalle: String(l.detalle || '').replace(/^Serie \d.*$/m, nueva.version) });
+      }
+      cambiado.valor = true; pintarLineas();
+    }
     $('d-lineas').addEventListener('input', (e) => {
       const fila = e.target.closest('[data-i]'); const k = e.target.dataset.k; if (!fila || !k) return;
       const l = d.lineas[Number(fila.dataset.i)];
@@ -974,6 +1019,7 @@ export function crearGestion(x) {
     $('d-lineas').addEventListener('change', (e) => { if (e.target.dataset.k === 'iva') { d.lineas[Number(e.target.closest('[data-i]').dataset.i)].iva = Number(e.target.value); pintarTotales(); } });
     $('d-lineas').addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.tela != null) { const l = d.lineas[Number(b.dataset.tela)]; elegirTela(l.tela, (id) => ponerTela(l, id)); return; }
       const i = Number(b.dataset.sube ?? b.dataset.baja ?? b.dataset.quita);
       if (b.dataset.quita != null) d.lineas.splice(i, 1);
       else if (b.dataset.sube != null && i > 0) [d.lineas[i - 1], d.lineas[i]] = [d.lineas[i], d.lineas[i - 1]];
@@ -1014,11 +1060,13 @@ export function crearGestion(x) {
             (vs.length ? '<label>Medida<select id="e-var">' + opcionesVar + '</select></label>' : '') +
             gs.map((g, i) => '<label>' + esc(g.nombre) + '<select data-eg="' + i + '">' + (g.obligatoria ? '<option value="">Elige…</option>' : '<option value="">Sin ' + esc(g.nombre.toLowerCase()) + '</option>') +
               g.valores.map((x, xi) => '<option value="' + xi + '">' + esc(x.nombre) + esc(extraTxt(x)) + '</option>').join('') + '</select></label>').join('') +
+            (llevaTela(p) ? '<div class="g-tela-campo"><span>Tela</span><div id="e-tela">' + botonTela('', '') + '</div></div>' : '') +
             '<label>Cantidad<input id="e-cant" inputmode="decimal" value="1"></label>' +
             '<label>' + (compra ? 'Coste personalizado' : 'Precio personalizado') + ' (sin IVA)<input id="e-precio-pers" inputmode="decimal" placeholder="Del catálogo"></label>' +
             (compra ? '' : '<label>Dto. comercial %<input id="e-dto" inputmode="decimal" placeholder="0"></label>') +
           '</div><div class="g-eleg-pie"><span id="e-precio"></span><button type="button" class="btn" id="e-cancelar">Cancelar</button><button type="button" class="btn primario" id="e-anadir">Añadir al documento</button></div>';
         caja.hidden = false;
+        let telaId = '';
         const leerEleccion = () => {
           const v = vs.length ? vs.find((x) => x.id === $('e-var').value) : null;
           const elegidos = gs.map((g, i) => { const s = caja.querySelector('[data-eg="' + i + '"]').value; return s === '' ? null : [g, g.valores[Number(s)]]; });
@@ -1028,6 +1076,7 @@ export function crearGestion(x) {
           const l = lineaDeProducto(p, compra, v, elegidos.filter(Boolean), num($('e-cant').value) || 1);
           const pp = num($('e-precio-pers').value); if (pp > 0) l.precio = pp;
           if ($('e-dto')) { const x = num($('e-dto').value); if (x > 0 && x < 100) l.dto1 = x; }
+          if (telaId) l.tela = telaId;
           return l;
         };
         const precio = () => {
@@ -1044,9 +1093,22 @@ export function crearGestion(x) {
           d.lineas.push(lineaPersonal(v, elegidos)); cambiado.valor = true; pintarLineas();
           cerrarEleccion();
         };
-        caja.oninput = precio; caja.onchange = precio;
+        const pintarTela = () => { $('e-tela').innerHTML = botonTela(telaId, ''); };
+        caja.oninput = precio;
+        // Elegir a mano una medida de otra serie quita la tela, que ya no corresponde.
+        caja.onchange = () => {
+          const { v } = leerEleccion(), t = telaId && tela(telaId);
+          if (t && varianteDeSerie(p, v, t) !== v) { telaId = ''; pintarTela(); }
+          precio();
+        };
+        if ($('e-tela')) $('e-tela').onclick = () => elegirTela(telaId, (id) => {
+          telaId = id; pintarTela();
+          const { v } = leerEleccion(), n = varianteDeSerie(p, v, id && tela(id));
+          if (n) $('e-var').value = n.id;
+          precio();
+        });
         caja.onkeydown = (e) => {
-          if (e.key === 'Enter') { e.preventDefault(); confirmar(); }
+          if (e.key === 'Enter' && !e.target.closest('.g-tela')) { e.preventDefault(); confirmar(); }
           else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarEleccion(); }
         };
         $('e-anadir').onclick = confirmar; $('e-cancelar').onclick = cerrarEleccion; $('e-cerrar').onclick = cerrarEleccion;
@@ -1156,7 +1218,7 @@ export function crearGestion(x) {
           ? { nombre: v('d-env-nombre'), direccion: v('d-env-dir'), localidad: v('d-env-loc'), pais: v('d-env-pais'), contacto: v('d-env-contacto'), transportista: v('d-env-trans'), seguimiento: v('d-env-seg') } : {},
         formaPago: v('d-forma'), notas: $('d-notas').value.trim(), condiciones: lineasDe($('d-cond').value),
         logistica: { bultos: num(v('d-bultos')) || '', pesoBruto: num(v('d-peso')) || '', pesoNeto: num(v('d-pesoneto')) || '', volumen: num(v('d-volumen')) || '' },
-        lineas: d.lineas.map((l) => ({ productoId: l.productoId || '', varianteId: l.varianteId || '', coste: Number(l.coste) || 0, precioCatalogo: l.precioCatalogo ?? '', ref: String(l.ref || '').trim(), descripcion: String(l.descripcion || '').trim(), detalle: String(l.detalle || '').trim(),
+        lineas: d.lineas.map((l) => ({ tela: l.tela || '', productoId: l.productoId || '', varianteId: l.varianteId || '', coste: Number(l.coste) || 0, precioCatalogo: l.precioCatalogo ?? '', ref: String(l.ref || '').trim(), descripcion: String(l.descripcion || '').trim(), detalle: String(l.detalle || '').trim(),
           cantidad: Number(l.cantidad) || 0, precio: Number(l.precio) || 0, dto1: Number(l.dto1) || 0, dto2: Number(l.dto2) || 0, iva: Number(l.iva ?? 21) }))
       });
       r.recargo = !!($('d-recargo') && $('d-recargo').checked);
@@ -1366,6 +1428,20 @@ export const ESTILOS_GESTION = `
   .g-linea { display: grid; grid-template-columns: 44px 90px minmax(0, 1fr) 60px 92px 76px 62px 70px 96px 112px; gap: 6px; align-items: start; }
   .g-linea input, .g-linea select, .g-linea textarea { width: 100%; min-width: 0; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13.5px; }
   .g-linea [data-k="cantidad"], .g-linea [data-k="precio"], .g-linea [data-k^="dto"] { text-align: right; font-variant-numeric: tabular-nums; }
+  .g-tela { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; padding: 4px 10px 4px 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+  .g-tela img { width: 44px; height: 33px; object-fit: cover; border-radius: 5px; }
+  .g-tela span { padding-left: 4px; }
+  .g-tela-campo { display: grid; gap: 2px; align-content: start; }
+  .g-telas { position: fixed; inset: 0; z-index: 100; background: rgba(14,14,44,.55); display: flex; align-items: center; justify-content: center; padding: 12px; }
+  .g-telas-caja { background: var(--bg); color: var(--ink); border-radius: 14px; width: min(720px, 100%); max-height: 90vh; display: flex; flex-direction: column; }
+  .g-telas-cab { display: flex; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); }
+  .g-telas-cab input { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--bg); color: inherit; border-radius: 8px; padding: 8px 10px; font: inherit; }
+  .g-telas-lista { overflow: auto; padding: 0 12px 12px; }
+  .g-telas-lista h4 { margin: 14px 0 6px; }
+  .g-telas-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+  .g-telas-rejilla button { padding: 3px; border: 2px solid transparent; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+  .g-telas-rejilla button.marcada, .g-telas-rejilla button:hover, .g-telas-rejilla button:focus-visible { border-color: var(--accent); }
+  .g-telas-rejilla img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 7px; display: block; }
   .g-linea textarea { min-height: 0; resize: vertical; margin-top: 4px; font-size: 12.5px; color: var(--muted); }
   .g-cab { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); align-items: end; }
   .g-cab span:nth-child(n+4):nth-child(-n+9) { text-align: right; }
