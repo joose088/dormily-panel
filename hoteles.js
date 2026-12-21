@@ -1,6 +1,9 @@
 // Hoteles y alojamientos: la lista de contactos a los que se llama para ofrecerles colchones.
 // Cada uno guarda sus datos de contacto, lo que necesita, el estado y el registro de llamadas (día, resultado y qué dijeron).
-export const TIPOS_ALOJ = ['Hotel', 'Hostal / Hostel', 'Apartamentos turísticos', 'Gestora de apartamentos turísticos', 'Residencia de estudiantes'];
+export const TIPOS_ALOJ = ['Hotel', 'Hostal / Hostel', 'Apartamentos turísticos', 'Gestora de apartamentos turísticos', 'Residencia de estudiantes', 'Residencia de ancianos'];
+// Apartados de la sección: cada uno junta los tipos que le tocan. El primer tipo es el que se pone a un contacto nuevo.
+const SECCIONES = [['todas', 'Todo', TIPOS_ALOJ], ['hoteles', 'Hoteles', ['Hotel']], ['hostales', 'Hostales y hostels', ['Hostal / Hostel']], ['apartamentos', 'Apartamentos', ['Apartamentos turísticos', 'Gestora de apartamentos turísticos']],
+  ['estudiantes', 'Residencias de estudiantes', ['Residencia de estudiantes']], ['ancianos', 'Residencias de ancianos', ['Residencia de ancianos']]];
 export const PROVINCIAS = ['Murcia', 'Alicante', 'Valencia'];
 export const ESTADOS_ALOJ = [['pendiente', 'Pendiente', ''], ['sin-respuesta', 'Llamado sin respuesta', 'warn'], ['interesado', 'Interesado', 'azul'], ['presupuesto', 'Presupuesto enviado', 'azul'], ['cliente', 'Cliente', 'ok'], ['no', 'No interesado', 'bad']];
 export const RESULTADOS = [['positiva', 'Positiva', 'ok'], ['negativa', 'Negativa', 'bad'], ['sin-respuesta', 'No contesta', 'warn'], ['volver', 'Volver a llamar', 'azul']];
@@ -9,18 +12,21 @@ const sinTildes = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, ''
 const infoDe = (lista, k) => lista.find((x) => x[0] === k);
 
 export function crearHoteles({ S, $, esc, escribir, col, aviso, render, nuevoId, hoyIso, textoFecha, cabecera, abrirHoja }) {
-  S.hot = Object.assign({ estado: 'todos', provincia: 'todas', tipo: 'todos', prioridad: 'todas', orden: 'prioridad', buscar: '', soloHoy: false }, S.hot || {});
+  S.hot = Object.assign({ estado: 'todos', provincia: 'todas', seccion: 'todas', prioridad: 'todas', orden: 'prioridad', buscar: '', soloHoy: false }, S.hot || {});
   const llamadasDe = (h) => (Array.isArray(h.llamadas) ? h.llamadas : []).slice().sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
   const pill = (txt, clase) => '<span class="pill ' + (clase || '') + '">' + esc(txt) + '</span>';
   const ultima = (h) => llamadasDe(h)[0] || null;
   const paraLlamar = (h) => h.proximaLlamada && h.proximaLlamada <= hoyIso() && h.estado !== 'cliente' && h.estado !== 'no';
   const RANGO = { alta: 0, media: 1, normal: 2 };
 
+  const seccionActual = () => SECCIONES.find((s) => s[0] === S.hot.seccion) || SECCIONES[0];
+  const deSeccion = () => (S.hot.seccion === 'todas' ? S.hoteles : S.hoteles.filter((h) => seccionActual()[2].includes(h.tipo)));
+
   function filtrados() {
     const H = S.hot, q = sinTildes(H.buscar);
-    const lista = S.hoteles.filter((h) =>
+    const lista = deSeccion().filter((h) =>
       (H.estado === 'todos' || (h.estado || 'pendiente') === H.estado) && (H.provincia === 'todas' || h.provincia === H.provincia) &&
-      (H.tipo === 'todos' || h.tipo === H.tipo) && (H.prioridad === 'todas' || (h.prioridad || 'normal') === H.prioridad) && (!H.soloHoy || paraLlamar(h)) &&
+      (H.prioridad === 'todas' || (h.prioridad || 'normal') === H.prioridad) && (!H.soloHoy || paraLlamar(h)) &&
       (!q || sinTildes([h.nombre, h.localidad, h.provincia, h.telefono, h.correo, h.persona, h.necesidades, h.notas, h.direccion].join(' ')).includes(q)));
     const num = (h) => Number(h.n) || 0;
     if (H.orden === 'reciente') lista.sort((a, b) => String((ultima(b) || {}).fecha || '').localeCompare(String((ultima(a) || {}).fecha || '')) || num(a) - num(b));
@@ -33,7 +39,7 @@ export function crearHoteles({ S, $, esc, escribir, col, aviso, render, nuevoId,
   function vista() {
     const H = S.hot;
     if (!S.listo.hoteles) return cabecera('Hoteles', 'Cargando…') + '<div class="vacio">Cargando la lista de hoteles…</div>';
-    const todos = S.hoteles;
+    const todos = deSeccion();
     const llamadas = todos.reduce((n, h) => n + llamadasDe(h).length, 0);
     const positivas = todos.reduce((n, h) => n + llamadasDe(h).filter((l) => l.resultado === 'positiva').length, 0);
     const llamados = todos.filter((h) => llamadasDe(h).length).length;
@@ -44,11 +50,12 @@ export function crearHoteles({ S, $, esc, escribir, col, aviso, render, nuevoId,
     const chips = ['<button class="chip" type="button" data-hchip="todos" aria-pressed="' + (H.estado === 'todos') + '">Todos <span class="n">' + todos.length + '</span></button>']
       .concat(ESTADOS_ALOJ.map(([k, n]) => '<button class="chip" type="button" data-hchip="' + k + '" aria-pressed="' + (H.estado === k) + '">' + esc(n) + ' <span class="n">' + cuenta(k) + '</span></button>'))
       .concat(['<button class="chip" type="button" data-hhoy="1" aria-pressed="' + H.soloHoy + '">Para llamar hoy <span class="n">' + hoy + '</span></button>']);
-    const sel = (id, valor, ops, todas) => '<select id="' + id + '" aria-label="' + esc(todas) + '"><option value="' + (id === 'h-tipo' ? 'todos' : 'todas') + '">' + esc(todas) + '</option>' +
+    const sel = (id, valor, ops, todas) => '<select id="' + id + '" aria-label="' + esc(todas) + '"><option value="todas">' + esc(todas) + '</option>' +
       ops.map((o) => { const [k, l] = Array.isArray(o) ? o : [o, o]; return '<option value="' + esc(k) + '"' + (valor === k ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select>';
     let html = cabecera('Hoteles', esc(resumen), '<button class="btn primario" type="button" data-nuevo="hotel">+ Contacto</button>') +
+      '<div class="filtros" role="group" aria-label="Apartado">' + SECCIONES.map(([k, n, tipos]) => '<button class="chip" type="button" data-hsec="' + k + '" aria-pressed="' + (H.seccion === k) + '">' + esc(n) + ' <span class="n">' + (k === 'todas' ? S.hoteles.length : S.hoteles.filter((h) => tipos.includes(h.tipo)).length) + '</span></button>').join('') + '</div>' +
       '<div class="filtros">' + chips.join('') + '</div>' +
-      '<div class="filtros">' + sel('h-prov', H.provincia, PROVINCIAS, 'Todas las provincias') + sel('h-tipo', H.tipo, TIPOS_ALOJ, 'Todos los tipos') + sel('h-prior', H.prioridad, PRIORIDADES, 'Cualquier prioridad') +
+      '<div class="filtros">' + sel('h-prov', H.provincia, PROVINCIAS, 'Todas las provincias') + sel('h-prior', H.prioridad, PRIORIDADES, 'Cualquier prioridad') +
       '<select id="h-orden" aria-label="Orden">' + [['prioridad', 'Orden: prioridad'], ['numero', 'Orden: lista original'], ['reciente', 'Orden: última llamada'], ['nombre', 'Orden: nombre']].map(([k, l]) => '<option value="' + k + '"' + (H.orden === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>' +
       '<input type="search" id="h-buscar" class="g-buscar" placeholder="Buscar por nombre, localidad, teléfono, correo, notas…" value="' + esc(H.buscar) + '" aria-label="Buscar"></div>';
     if (!todos.length) return html + '<div class="vacio">La lista está vacía. Se carga sola al entrar; si no aparece, recarga la página.</div>';
@@ -70,7 +77,7 @@ export function crearHoteles({ S, $, esc, escribir, col, aviso, render, nuevoId,
   /* ---------- Ficha ---------- */
   function form(h) {
     const nuevo = !h;
-    h = h || { estado: 'pendiente', prioridad: 'normal', provincia: 'Murcia', tipo: 'Hotel' };
+    h = h || { estado: 'pendiente', prioridad: 'normal', provincia: 'Murcia', tipo: seccionActual()[2][0] };
     const llamadas = llamadasDe(h).map((l) => Object.assign({}, l));
     const campos = [
       { n: 'nombre', l: 'Nombre', req: true, ancho: true, max: 160 },
@@ -90,7 +97,7 @@ export function crearHoteles({ S, $, esc, escribir, col, aviso, render, nuevoId,
       { n: 'necesidades', l: 'Qué necesitan (nº de camas, medidas, cuándo renuevan, presupuesto…)', t: 'textarea', ancho: true, max: 3000 },
       { n: 'notas', l: 'Notas', t: 'textarea', ancho: true, max: 3000 }
     ];
-    const google = [h.valoracion && 'Valoración en Google: ' + h.valoracion + (h.resenas ? ' (' + h.resenas + ' reseñas)' : ''), h.tamano && 'Tamaño estimado: ' + h.tamano, h.opinionCamas && 'Opinión sobre las camas: ' + h.opinionCamas].filter(Boolean);
+    const google = [h.valoracion && 'Valoración en Google: ' + h.valoracion + (h.resenas ? ' (' + h.resenas + ' reseñas)' : ''), h.tamano && 'Tamaño: ' + h.tamano, h.opinionCamas && 'Opinión sobre las camas: ' + h.opinionCamas].filter(Boolean);
     const tel = String(h.telefono || '').replace(/[^\d+]/g, '');
     const extra = (google.length ? '<div class="campo ancho nota-pie" style="font-size:12.5px;color:var(--muted)">' + google.map(esc).join(' · ') + '</div>' : '') +
       (tel ? '<div class="campo ancho"><a class="btn" href="tel:' + esc(tel) + '">Llamar al ' + esc(h.telefono) + '</a>' + (/móvil/i.test(h.tipoTelefono || '') ? ' <a class="btn" href="https://wa.me/34' + esc(tel.replace(/^\+?34/, '')) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + '</div>' : '') +
@@ -143,6 +150,7 @@ export function crearHoteles({ S, $, esc, escribir, col, aviso, render, nuevoId,
   }
 
   function alClic(b) {
+    if (b.dataset.hsec) { S.hot.seccion = b.dataset.hsec; render(); return true; }
     if (b.dataset.hchip) { S.hot.estado = b.dataset.hchip; render(); return true; }
     if (b.dataset.hhoy) { S.hot.soloHoy = !S.hot.soloHoy; render(); return true; }
     return false;
@@ -156,7 +164,7 @@ export function crearHoteles({ S, $, esc, escribir, col, aviso, render, nuevoId,
     return true;
   }
   function alCambiar(e) {
-    const m = { 'h-prov': 'provincia', 'h-tipo': 'tipo', 'h-prior': 'prioridad', 'h-orden': 'orden' }[e.target.id];
+    const m = { 'h-prov': 'provincia', 'h-prior': 'prioridad', 'h-orden': 'orden' }[e.target.id];
     if (!m) return false;
     S.hot[m] = e.target.value; render(); return true;
   }

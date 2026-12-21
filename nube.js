@@ -6,8 +6,9 @@ import { getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc, on
 import { FIREBASE, CUENTA_EQUIPO, NOMBRES } from './config.js';
 import { SEMILLA as SEMILLA_BASE, CAMBIOS_LANDEZ } from './semilla.js';
 import { HOTELES } from './hoteles-semilla.js';
+import { HOTELES2 } from './hoteles-semilla2.js';
 // La lista de hoteles se carga una sola vez, como el resto de datos iniciales.
-const SEMILLA = Object.assign({}, SEMILLA_BASE, { hoteles: HOTELES });
+const SEMILLA = Object.assign({}, SEMILLA_BASE, { hoteles: HOTELES, 'hoteles@2': HOTELES2 });
 
 const CLAVE_QUIEN = 'dormily-panel-quien';
 const leerQuien = () => { try { return localStorage.getItem(CLAVE_QUIEN); } catch (e) { return null; } };
