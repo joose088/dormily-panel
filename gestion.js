@@ -147,6 +147,7 @@ export function crearGestion(x) {
       documentos: '<button class="btn primario" type="button" data-nuevo="presupuesto">+ Presupuesto</button><button class="btn" type="button" data-nuevo="pedido">+ Pedido de venta</button><button class="btn" type="button" data-nuevo="pedidoCompra">+ Pedido de compra</button><button class="btn" type="button" data-nuevo="albaran">+ Albarán</button><button class="btn" type="button" data-nuevo="factura">+ Factura</button>',
       productos: '<button class="btn primario" type="button" data-nuevo="producto">+ Producto</button>' +
         (S.escribir && S.listo.productos && copiasSobrantes().sobran.length ? '<button class="btn" type="button" data-g-repetidos="1">Quitar repetidos (' + copiasSobrantes().sobran.length + ')</button>' : '') +
+        (S.escribir && S.listo.productos && costesConIvaAzorin().length ? '<button class="btn" type="button" data-g-costeiva="1">Costes de Azorín sin IVA (' + costesConIvaAzorin().length + ')</button>' : '') +
         (S.escribir && S.listo.productos && preciosSospechosos().length ? '<button class="btn" type="button" data-g-manuales="1">Quitar precios a mano ≥ PVP mín. (' + preciosSospechosos().length + ')</button>' : ''),
       escandallos: '',
       portes: '',
@@ -248,8 +249,8 @@ export function crearGestion(x) {
   // and its finish and extra groups (each value can add to the cost and to the price).
   function formProducto(p) {
     const nuevo = !p;
-    // New products start as Azorín ones: its cost list is quoted with VAT included.
-    p = p || { categoria: 'Colchones', iva: '21', activo: true, bultos: 1, proveedor: 'Azorín Descanso', costeConIva: true };
+    // New products start as Azorín ones: its cost list is without VAT (0,37 €/punto −6 %); the VAT and the 5,2 % recargo are charged on top.
+    p = p || { categoria: 'Colchones', iva: '21', activo: true, bultos: 1, proveedor: 'Azorín Descanso', costeConIva: false };
     let foto = p.foto || '';
     let variantes = variantesDe(p).map((v) => Object.assign({}, v));
     let grupos = gruposDe(p).map((g) => Object.assign({}, g, { valores: g.valores.map((x) => Object.assign({}, x)) }));
@@ -265,7 +266,7 @@ export function crearGestion(x) {
       { n: 'iva', l: 'IVA', t: 'select', op: [['21', '21 %'], ['10', '10 %'], ['4', '4 %'], ['0', 'Sin IVA']] },
       { n: 'bultos', l: 'Bultos por unidad', t: 'dinero', def: 1 },
       { n: 'sepC', l: 'Coste de compra', t: 'sep' },
-      { n: 'costeConIva', l: 'Los costes que escribo llevan el IVA incluido (como la tarifa de costes de Azorín)', t: 'check' },
+      { n: 'costeConIva', l: 'Los costes que escribo llevan el IVA incluido (la tarifa de Azorín va sin IVA)', t: 'check' },
       { n: 'sepU', l: 'Precio único (solo si el producto no tiene medidas)', t: 'sep' },
       { n: 'medidas', l: 'Medida', max: 80, ph: 'Ej.: 70 × 40 cm' },
       { n: 'coste', l: 'Coste de compra (€, no sale en documentos)', t: 'dinero' },
@@ -616,7 +617,7 @@ export function crearGestion(x) {
     const manuales = variantesDe(p).filter((v) => Number(v.precio)).length + (variantesDe(p).length ? 0 : Number(p.precio) ? 1 : 0);
     const campos = [
       { n: 'usar', l: 'Escandallo', t: 'select', op: [['cat', 'El de su categoría (' + (p.categoria || '—') + ')'], ['propio', 'Uno propio para este producto']] },
-      { n: 'costeConIva', l: 'Sus costes de compra llevan el IVA incluido (como la tarifa de Azorín)', t: 'check' },
+      { n: 'costeConIva', l: 'Sus costes de compra llevan el IVA incluido (la tarifa de Azorín va sin IVA)', t: 'check' },
       { n: 'margen', l: 'Margen de beneficio, % sobre el precio de venta sin IVA', t: 'dinero' },
       { n: 'redondeo', l: 'Redondeo del precio con IVA', t: 'select', op: REDONDEOS }
     ].concat(manuales ? [{ n: 'quitarManuales', l: 'Quitar los ' + manuales + (manuales === 1 ? ' precio puesto' : ' precios puestos') + ' a mano y usar el escandallo en todo', t: 'check' }] : []);
@@ -694,6 +695,17 @@ export function crearGestion(x) {
         })));
       }
     }, 'Precios a mano quitados en ' + lista.length + ' productos', 'quitó precios a mano ≥ PVP mínimo en ' + lista.length + ' productos');
+  }
+  // Azorín's tariff (points × 0,3478 €) is without VAT: 0,37 €/punto −6 %. Products loaded with «cost includes VAT» get VAT taken off twice.
+  function costesConIvaAzorin() { return S.productos.filter((p) => p.costeConIva && /azor/i.test(p.proveedor || '')); }
+  async function costesAzorinSinIva() {
+    if (!S.escribir || !S.listo.productos) { aviso('Espera a que terminen de cargar los productos.'); return; }
+    const lista = costesConIvaAzorin();
+    if (!lista.length) { aviso('Todos los costes de Azorín ya están como sin IVA.'); return; }
+    if (!confirm('Hay ' + lista.length + ' productos de Azorín marcados con «los costes llevan IVA». La tarifa de Azorín (0,37 €/punto −6 %) va sin IVA: se marcarán como sin IVA y los márgenes subirán el coste un 21 %. ¿Corregir los ' + lista.length + '?')) return;
+    await escribir(async () => {
+      for (let i = 0; i < lista.length; i += 20) await Promise.all(lista.slice(i, i + 20).map((p) => col('productos').doc(p.id).update({ costeConIva: false, actualizado: new Date().toISOString() })));
+    }, 'Costes de Azorín marcados sin IVA en ' + lista.length + ' productos', 'marcó los costes de ' + lista.length + ' productos de Azorín como sin IVA');
   }
   async function quitarRepetidos() {
     if (!S.escribir || !S.listo.productos || !S.listo.documentos) { aviso('Espera a que terminen de cargar los productos y los documentos.'); return; }
@@ -1334,6 +1346,7 @@ export function crearGestion(x) {
     if (b.dataset.escProd) { const p = producto(b.dataset.escProd); if (p) formEscProducto(p); return true; }
     if (b.dataset.gRepetidos) { quitarRepetidos(); return true; }
     if (b.dataset.gManuales) { quitarPreciosSospechosos(); return true; }
+    if (b.dataset.gCosteiva) { costesAzorinSinIva(); return true; }
     return false;
   }
   function alEscribir(e) {

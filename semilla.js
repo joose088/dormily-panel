@@ -205,7 +205,7 @@ export const SEMILLA = {
       "autor": "todos",
       "fecha": "2026-11-03T12:00:00.000Z",
       "fijada": true,
-      "texto": "Colchones: ECUS (Ecus Sleep, grupo Senttix). No venden sus colchones online, así que nos los fabricarían en marca blanca, con marca Landez. Pendiente de presupuesto (hablamos el 2 de noviembre).\n\nCanapés: Azorín Descanso. Solo nos ofrecen canapés, a 0,37 €/punto −6 % (IVA incluido), con PVP mínimo. Pendiente darles respuesta.",
+      "texto": "Colchones: ECUS (Ecus Sleep, grupo Senttix). No venden sus colchones online, así que nos los fabricarían en marca blanca, con marca Landez. Pendiente de presupuesto (hablamos el 2 de noviembre).\n\nCanapés: Azorín Descanso. Solo nos ofrecen canapés, a 0,37 €/punto −6 % (sin IVA), con PVP mínimo. Pendiente darles respuesta.",
       "titulo": "Proveedores: dónde estamos"
     },
     "n02": {
@@ -237,7 +237,7 @@ export const SEMILLA = {
       "que": "Canapés",
       "estado": "decidir",
       "contacto": "Teléfono: 968 790 909\nGracia (marketing y fotos): marketing@azorindescanso.com\nYolanda Puche y Yolanda Martínez: precios y condiciones\nPedidos: ventas1@ … ventas7@azorindescanso.com\nIncidencias: atencion@azorindescanso.com",
-      "condiciones": "0,37 €/punto −6 % = 0,3478 €/punto, IVA incluido. Los puntos son el PVP mínimo. Pago al contado, mercancía en su fábrica, devoluciones solo por defecto de fabricación.",
+      "condiciones": "0,37 €/punto −6 % = 0,3478 €/punto, sin IVA (confirmado por el pedido nº 23.405: 0,37 × puntos + 21 % IVA; el 6 % y el recargo de equivalencia 5,2 % pendientes de reclamar). Los puntos son el PVP mínimo. Pago al contado, mercancía en su fábrica, devoluciones solo por defecto de fabricación.",
       "siguientePaso": "Darles respuesta sobre los canapés",
       "fechaSiguiente": "",
       "notas": "",
