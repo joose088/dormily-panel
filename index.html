@@ -235,6 +235,8 @@
   .vista-cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; padding-block: 10px 4px; }
   .vista-cab h2 { font-family: var(--f-display); font-size: 18px; margin: 0; }
   .vista-cab p { margin: 0; color: var(--muted); font-size: 14px; }
+  .vista-cab a.btn { color: inherit; text-decoration: none; }
+  .cama-marco { display: block; width: 100%; height: max(560px, calc(100dvh - 210px)); margin: 10px 0 40px; border: 1px solid var(--line); border-radius: var(--r); background: #fff; }
   .vista-cab .acciones-vista { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
   .rejilla-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; padding-block: 10px 40px; }
   .kanban { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(240px, 1fr); gap: 14px; overflow-x: auto; padding-block: 10px 40px; }
@@ -483,7 +485,7 @@ const resumenClasif = (m) => {
 const IVAS = [['21', '21 %'], ['10', '10 %'], ['4', '4 %'], ['0', 'Sin IVA']];
 const REDES = ['Instagram y TikTok', 'Instagram', 'TikTok', 'Facebook', 'YouTube'];
 const FORMATOS = ['Vídeo vertical', 'Carrusel', 'Foto', 'Historia'];
-const VISTAS = [['tareas', 'Tareas'], ['estadisticas', 'Estadísticas'], ['gestion', 'Gestión'], ['calendario', 'Calendario'], ['compras', 'Compras'], ['contabilidad', 'Contabilidad'], ['proveedores', 'Proveedores'], ['hoteles', 'Hoteles'], ['contenido', 'Contenido'], ['notas', 'Notas'], ['enlaces', 'Enlaces'], ['actividad', 'Actividad']];
+const VISTAS = [['tareas', 'Tareas'], ['estadisticas', 'Estadísticas'], ['gestion', 'Gestión'], ['calendario', 'Calendario'], ['compras', 'Compras'], ['contabilidad', 'Contabilidad'], ['proveedores', 'Proveedores'], ['hoteles', 'Hoteles'], ['cama', 'Monta tu cama'], ['contenido', 'Contenido'], ['notas', 'Notas'], ['enlaces', 'Enlaces'], ['actividad', 'Actividad']];
 const COLS = ['tareas', 'eventos', 'notas', 'movimientos', 'proveedores', 'hoteles', 'compras', 'contenido', 'enlaces', 'productos', 'clientes', 'documentos', 'ajustes'];
 const MAX_PDF = 700 * 1024;
 
@@ -1184,13 +1186,28 @@ function renderEstadisticas() {
   return html;
 }
 
+/* ---------- Monta tu cama (3D page in /monta-tu-cama/, out of the store since 23/12/2026; the link is for chosen customers) ---------- */
+const ENLACE_CAMA = 'https://landezdescanso.vercel.app/monta-tu-cama/';
+function renderCama() {
+  return '<div class="vista-cab"><h2>Monta tu cama</h2><p>Para enseñar a un cliente: base, colchón y cabezal en 3D con el precio de la tienda. El enlace no pide código.</p>' +
+    '<div class="acciones-vista"><button class="btn primario" type="button" data-cama-copiar>Copiar enlace</button>' +
+    '<a class="btn" href="https://wa.me/?text=' + encodeURIComponent('Monta tu cama Landez en 3D: ' + ENLACE_CAMA) + '" target="_blank" rel="noopener">Enviar por WhatsApp</a>' +
+    '<a class="btn" href="monta-tu-cama/" target="_blank" rel="noopener">Abrir en grande</a></div></div>' +
+    '<iframe id="cama-marco" class="cama-marco" src="monta-tu-cama/" title="Monta tu cama en 3D"></iframe>';
+}
+document.addEventListener('click', async (e) => {
+  if (!e.target.closest('[data-cama-copiar]')) return;
+  try { await navigator.clipboard.writeText(ENLACE_CAMA); aviso('Enlace copiado'); } catch (err) { aviso(ENLACE_CAMA); }
+});
+
 /* ---------- Render ---------- */
-const VISTA_FN = { tareas: renderTareas, estadisticas: renderEstadisticas, gestion: () => G.render(), calendario: renderCalendario, compras: renderCompras, contabilidad: renderContabilidad, proveedores: renderProveedores, hoteles: () => Ho.render(), contenido: renderContenido, notas: renderNotas, enlaces: renderEnlaces, actividad: renderActividad };
+const VISTA_FN = { tareas: renderTareas, estadisticas: renderEstadisticas, gestion: () => G.render(), calendario: renderCalendario, compras: renderCompras, contabilidad: renderContabilidad, proveedores: renderProveedores, hoteles: () => Ho.render(), cama: renderCama, contenido: renderContenido, notas: renderNotas, enlaces: renderEnlaces, actividad: renderActividad };
 function render() {
   renderCifras();
   renderPestanas();
   const scroll = window.scrollY;
-  $('vista').innerHTML = VISTA_FN[S.vista]();
+  // The 3D page stays loaded when other data changes: repainting it would start the scene again.
+  if (!(S.vista === 'cama' && $('cama-marco'))) $('vista').innerHTML = VISTA_FN[S.vista]();
   window.scrollTo(0, scroll);
 }
 function irA(v) {

@@ -13,6 +13,7 @@ Para entrar, cada uno toca su nombre y escribe el **código del equipo**. El mó
 | Compras | Pedidos a proveedores: qué se pide, estado (de «por pedir» a «recibido»), fecha prevista, si está pagado y a qué pedido de Shopify va. Puede apuntar el gasto en Contabilidad. Las ventas están en Shopify |
 | Contabilidad | Gastos e ingresos con IVA, facturas adjuntas (foto o PDF), cuentas entre socios («quién debe a quién») y exportación CSV para la gestoría |
 | Proveedores | Estado de cada negociación, condiciones, contactos y siguiente paso |
+| Monta tu cama | La página 3D para combinar base, colchón y cabezal (`monta-tu-cama/index.html`). Ya no está en la tienda: se enseña a clientes concretos con https://landezdescanso.vercel.app/monta-tu-cama/, que no pide código y no sale en Google. Precios, existencias y carrito son los de landezdescanso.es |
 | Contenido | Ideas y publicaciones para redes, de idea a publicado |
 | Estadísticas | Ventas de Shopify y visitas de Google Analytics: cifras clave, ventas y visitantes por día, de dónde viene la gente, embudo de compra, páginas y productos. Funciona en las dos direcciones: la de Vercel pide los datos a la de Cloudflare |
 | Notas, Enlaces | Acuerdos y accesos directos a las herramientas |
