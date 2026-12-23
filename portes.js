@@ -1,15 +1,13 @@
 // Portes y márgenes (Gestión → Portes): lo que cuesta el porte de la mercancía hasta la ciudad de entrega (gasóleo + alquiler del vehículo + otros gastos),
 // repartido entre las unidades de un viaje, más el IVA y el recargo de equivalencia que se elijan.
 // Con eso recalcula el PVP de toda la tarifa. Solo se visualiza: no cambia ningún precio del panel.
-import { desglose, costeNeto, costeCompra, datosCalculo, escandalloDe, ESCANDALLO_BASE } from './escandallo.js';
+import { RECARGOS, conImpuestos, costeFactura, desglose, costeNeto, costeCompra, datosCalculo, escandalloDe, ESCANDALLO_BASE } from './escandallo.js';
 
 const r2 = (n) => Math.round(n * 100) / 100;
 // Typed numbers keep their decimals (a diesel price has three: 1,459).
 const leer = (v) => { const n = parseFloat(String(v == null ? '' : v).replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : 0; };
 
 export const IVAS = [[21, '21 % (general)'], [10, '10 %'], [4, '4 % (superreducido)'], [0, '0 % (exento)']];
-// Recargo de equivalencia that goes with each VAT rate (for retailers under that regime).
-export const RECARGOS = { 21: 5.2, 10: 1.4, 4: 0.5, 0: 0 };
 // Starting values for each kind of vehicle; they are examples, each one can be changed.
 export const VEHICULOS = [
   { k: 'furgoneta', n: 'Furgoneta grande', consumo: 9, alquiler: 70 },
@@ -80,8 +78,9 @@ export function escandalloConPortes(e, porUnidad, margen) {
 // Final price: the list price plus the carriage, minus the commercial discount; VAT and surcharge on top. And what is left of it after the costs.
 function dtoFila(d, dto, rec, iva, porte) {
   const precioDto = r2((d.precio + porte) * (1 - dto / 100));
-  const beneficioDto = r2(precioDto - d.costeTotal);
-  return { dto, precioDto, totalDto: r2(precioDto * (1 + iva / 100) + precioDto * rec / 100), beneficioDto, margenDto: precioDto ? r2(beneficioDto / precioDto * 100) : 0 };
+  const cobrado = r2(precioDto * (1 + iva / 100)); // the VAT charged is kept (recargo de equivalencia); a surcharge charged to the client is not counted
+  const beneficioDto = r2(cobrado - d.costeTotal);
+  return { dto, precioDto, totalDto: r2(precioDto * (1 + iva / 100) + precioDto * rec / 100), beneficioDto, cobrado, margenDto: cobrado ? r2(beneficioDto / cobrado * 100) : 0 };
 }
 export function calcularTarifa({ productos, plantillas, a, viaje, variantesDe, nombreVariante, actual, categorias, reparto }) {
   const rec = a.recargo ? RECARGOS[Number(a.iva)] || 0 : 0;
@@ -110,6 +109,11 @@ export function calcularTarifa({ productos, plantillas, a, viaje, variantesDe, n
       // The price is the supplier's retail price (its minimum PVP, taken without VAT); the margin is only what is left of it. Without that price, the category's escandallo sets it.
       const base = minimoNeto > 0 ? 'azorin' : 'escandallo';
       const d = base === 'azorin' ? desglose(C, e, { iva, costeConIva: false }, r2(minimoNeto)) : desglose(C, e, { iva, costeConIva: false });
+      if (d.valido) { // purchase as it is really paid, whatever VAT is chosen for the sale
+        const pagado = conImpuestos(costeFactura(coste, datos), datos.iva);
+        d.costeTotal = r2(d.costeTotal - d.coste + pagado); d.coste = pagado;
+        d.beneficio = r2(d.conIva - d.costeTotal); d.margen = d.conIva ? r2(d.beneficio / d.conIva * 100) : 0;
+      }
       if (!d.valido) { filas.push(Object.assign(fila, { motivo: d.motivo })); continue; }
       filas.push(Object.assign(fila, { coste: d.coste, otros: r2(d.costeTotal - d.coste), costeTotal: d.costeTotal, precio: d.precio, iva: r2(d.conIva - d.precio),
         recargo: r2(d.precio * rec / 100), total: r2(d.conIva + d.precio * rec / 100), beneficio: d.beneficio, margen: d.margen, base }, dtoFila(d, dto, rec, iva, porte)));
@@ -184,14 +188,14 @@ export function crearPortes(x) {
     if (!S.productos.length) return '<div class="vacio">Todavía no hay productos. Carga la tarifa de Azorín en Gestión → Productos.</div>';
     if (!lista.length) return '<div class="vacio">Ninguna medida con este filtro.</div>';
     const th = (x) => '<th class="num">' + x + '</th>';
-    const cab = '<thead><tr><th>Producto · medida</th>' + th('Compra') + th('Otros costes') + th('Venta sin IVA') + th('IVA') + (con ? th('Recargo') : '') + th('PVP Azorín') + th('PVP final (1 ud.)<br><small>+ porte − dto.</small>') +
+    const cab = '<thead><tr><th>Producto · medida</th>' + th('Compra<br><small>con IVA y recargo</small>') + th('Otros costes') + th('Venta sin IVA') + th('IVA') + (con ? th('Recargo') : '') + th('PVP Azorín') + th('PVP final (1 ud.)<br><small>+ porte − dto.</small>') +
       th('Uds.') + th('PVP final total') + th('Ahora (1 ud.)') + th('Cambio') + th('Margen €<br><small>del total</small>') + th('Margen %') + '<th></th></tr></thead>';
     let sumaPvp = 0, sumaBen = 0, sumaVenta = 0, sumaUds = 0;
     const filas = lista.map((r) => {
       const nombre = '<td><b>' + esc(r.producto) + '</b>' + (r.medida ? ' · ' + esc(r.medida) : '') + '</td>';
       if (r.motivo) return '<tr>' + nombre + '<td colspan="' + (12 + (con ? 1 : 0)) + '" class="e-nd">' + esc(r.motivo) + '</td></tr>';
       const u = r.unidades, k = u || 1, dif = r.actual ? r.totalDto - r.actual : 0, ben = r.beneficioDto * k;
-      if (u) { sumaPvp += r.totalDto * u; sumaBen += ben; sumaVenta += r.precioDto * u; sumaUds += u; }
+      if (u) { sumaPvp += r.totalDto * u; sumaBen += ben; sumaVenta += r.cobrado * u; sumaUds += u; }
       const marcas = (r.base === 'escandallo' ? '<span class="pill" title="Azorín no da PVP para esta medida: el precio sale del margen del escandallo de la categoría">sin PVP Azorín</span> ' : '') + (r.manual ? '<span class="pill" title="Tiene un precio puesto a mano: el panel seguirá usándolo">a mano</span> ' : '') +
         (r.propio ? '<span class="pill" title="Tiene escandallo propio: no cambia con el porte">propio</span>' : '');
       return '<tr>' + nombre + '<td class="num">' + euros(r.coste) + '</td><td class="num">' + euros(r.otros) + '</td><td class="num">' + euros(r.precio) + '</td><td class="num">' + euros(r.iva) + '</td>' +

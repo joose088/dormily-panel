@@ -159,7 +159,7 @@ Firmeza: 6/10</td><td class="sale si">Sí</td></tr>
       <tr><td>Notas internas</td><td class="ob">No</td><td>Lo que tenéis que saber vosotros: plazos, cosas a confirmar con el proveedor. <b>Nunca sale</b> en los documentos.</td><td class="ej">Series 2 y 3: pedir precio</td><td class="sale no">No</td></tr>
       <tr><td>IVA</td><td class="ob">Sí (viene 21 %)</td><td>Colchones, canapés, almohadas, textil y montaje van al 21 %. Cambiadlo solo si la gestoría os dice otra cosa.</td><td class="ej">21 %</td><td class="sale si">En los totales</td></tr>
       <tr><td>Bultos por unidad</td><td class="ob">No (viene 1)</td><td>En cuántos paquetes llega una unidad. Un canapé con la tapa aparte son 2.</td><td class="ej">2</td><td class="sale no">Solo en el total del envío</td></tr>
-      <tr><td>Los costes llevan IVA</td><td class="ob">—</td><td>Marcadlo cuando los costes que escribís son con IVA, como los de Azorín (viene marcado). El panel les quita el IVA para calcular.</td><td class="ej">✔</td><td class="sale no">No</td></tr>
+      <tr><td>Los costes llevan IVA</td><td class="ob">—</td><td>Marcadlo cuando los costes que escribís son con IVA. En Azorín viene marcado y hay que dejarlo así: su tarifa va sin IVA, pero la casilla mantiene los PVP como están; el beneficio ya suma su IVA y su recargo.</td><td class="ej">✔</td><td class="sale no">No</td></tr>
       <tr><td>Se sigue vendiendo</td><td class="ob">—</td><td>Desmarcadlo cuando dejéis de vender un producto. No se borra, para que los documentos antiguos sigan bien, pero deja de salir al buscar.</td><td class="ej">✔</td><td class="sale no">No</td></tr>
     </tbody>
   </table></div>
@@ -196,7 +196,7 @@ Firmeza: 6/10</td><td class="sale si">Sí</td></tr>
       <tr><td>Redondeo</td><td>Cómo queda el precio con IVA. «Acabado en 9 €» da precios como 509 €, 679 €.</td><td class="ej">Acabado en 9 €</td></tr>
     </tbody>
   </table></div>
-  <p>Cálculo: precio sin IVA = (coste sin IVA + costes en € + costes en % de la compra) ÷ (1 − % de la venta − margen). Luego se suma el IVA, se redondea y, si queda por debajo del PVP mínimo del proveedor, se sube hasta él. La tabla de cada producto enseña, medida a medida, la compra, los otros costes, el coste total, la venta, el beneficio y el margen que queda de verdad.</p>
+  <p>Cálculo: precio sin IVA = (coste sin IVA + costes en € + costes en % de la compra) ÷ (1 − % de la venta − margen). Luego se suma el IVA, se redondea y, si queda por debajo del PVP mínimo del proveedor, se sube hasta él. La tabla de cada producto enseña, medida a medida, la compra, los otros costes, el coste total, la venta, el beneficio y el margen que queda de verdad: PVP con IVA menos la compra con su IVA y recargo de equivalencia.</p>
   <div class="nota">Con Azorín, en muchos productos manda su PVP mínimo: el escandallo da menos y el precio sube hasta el mínimo. Eso se ve con la etiqueta «PVP mín.» en la tabla, y el margen real sale más alto que el que pedís.</div>
 </section>
 
@@ -293,7 +293,7 @@ Pedido 45/2026</td><td class="sale si">Sí</td></tr>
   <ul>
     <li><b>Precio a mano</b>: se escribe encima del precio de la línea. La casilla se pone en ámbar y, al pasar el ratón, dice el precio de catálogo.</li>
     <li><b>Descuento comercial</b>: abajo, «Descuento comercial a todas las líneas», escribid el % y pulsad Aplicar. Se pone en el «Dto. comercial» de cada línea con precio; luego se puede tocar línea a línea.</li>
-    <li><b>Margen</b>: debajo del total se ve el margen sobre la compra del documento (solo en el panel, <b>no sale</b> en el PDF). En verde si va bien, ámbar si baja del 15 %, rojo si se pierde dinero. No resta envío, publicidad ni comisiones: eso está en el escandallo.</li>
+    <li><b>Margen</b>: debajo del total se ve el beneficio antes de IRPF del documento (lo cobrado con IVA menos la compra con IVA y recargo) (solo en el panel, <b>no sale</b> en el PDF). En verde si va bien, ámbar si baja del 15 %, rojo si se pierde dinero. No resta envío, publicidad ni comisiones: eso está en el escandallo.</li>
   </ul>
   <p>Para algo que no está en el catálogo (un portes especial, un arreglo), usad <b>+ Línea libre</b> y escribid a mano.</p>
   <h3>Campos de cada línea</h3>

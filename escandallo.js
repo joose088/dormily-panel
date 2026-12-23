@@ -42,7 +42,11 @@ export function escandalloDe(p, plantillas) {
 // Purchase cost of a size, a finish or a product without sizes, as typed (with or without VAT, see costeConIva).
 export const costeCompra = (p, x) => Number(x && x.coste) || 0;
 // What the calculation needs from the product for that item: VAT, whether the cost includes VAT, and the minimum retail price.
-export const datosCalculo = (p, x) => ({ iva: Number(p.iva ?? 21), costeConIva: !!p.costeConIva, pvpMin: Number(x && x.pvpMin) || 0 });
+// azorin: its costs are really without VAT (points × 0,3478 €). costeConIva stays as it is on its products because it only sets the selling price, which must not move.
+export const esAzorin = (p) => /azor/i.test((p && p.proveedor) || '');
+export const datosCalculo = (p, x) => ({ iva: Number(p.iva ?? 21), costeConIva: !!p.costeConIva, azorin: esAzorin(p), pvpMin: Number(x && x.pvpMin) || 0 });
+// Recargo de equivalencia that goes with each VAT rate (for retailers under that regime).
+export const RECARGOS = { 21: 5.2, 10: 1.4, 4: 0.5, 0: 0 };
 
 function sumas(e) {
   let fijos = 0, compra = 0, venta = 0;
@@ -56,7 +60,12 @@ function sumas(e) {
 // Purchase cost without VAT.
 export const costeNeto = (coste, o) => r2((Number(coste) || 0) / (o && o.costeConIva ? 1 + (Number(o.iva ?? 21) / 100) : 1));
 
-// Full breakdown for one purchase cost. o = datosCalculo(...). With precioFijo (a price typed by hand, without VAT)
+// What the supplier invoices without VAT, and what is really paid: under recargo de equivalencia the VAT and the surcharge are not recovered.
+export const costeFactura = (coste, o) => (o && o.azorin ? r2(Number(coste) || 0) : costeNeto(coste, o));
+export const conImpuestos = (neto, iva = 21) => r2((Number(neto) || 0) * (1 + (Number(iva) + (RECARGOS[Number(iva)] || 0)) / 100));
+
+// Full breakdown for one purchase cost. The price comes from the cost without VAT; coste, costeTotal, beneficio and margen are real money:
+// purchase with VAT and recargo against the selling price with VAT. o = datosCalculo(...). With precioFijo (a price typed by hand, without VAT)
 // it only works out what is left at that price.
 export function desglose(coste, e, o = {}, precioFijo = 0) {
   const iva = Number(o.iva ?? 21) / 100;
@@ -77,9 +86,10 @@ export function desglose(coste, e, o = {}, precioFijo = 0) {
     const v = Number(l.valor) || 0;
     return { concepto: l.concepto, tipo: l.tipo, valor: v, importe: r2(l.tipo === 'fijo' ? v : l.tipo === 'compra' ? C * v / 100 : precio * v / 100) };
   });
-  const costeTotal = r2(C + partes.reduce((a, x) => a + x.importe, 0));
-  const beneficio = r2(precio - costeTotal);
-  return { valido: true, coste: C, partes, costeTotal, precio, conIva: r2(conIva), beneficio, margen: precio ? r2(beneficio / precio * 100) : 0, minimo, subido,
+  const pagado = conImpuestos(costeFactura(coste, o), o.iva ?? 21);
+  const costeTotal = r2(pagado + partes.reduce((a, x) => a + x.importe, 0));
+  const beneficio = r2(conIva - costeTotal);
+  return { valido: true, coste: pagado, partes, costeTotal, precio, conIva: r2(conIva), beneficio, margen: conIva ? r2(beneficio / conIva * 100) : 0, minimo, subido,
     bajoMinimo: !!(minimo && conIva < minimo - 0.005), aMano: precioFijo > 0 };
 }
 

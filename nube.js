@@ -80,6 +80,20 @@ async function pasarALandez(fs) {
   await lote.commit();
 }
 
+// One-off fix of the Azorín conditions: 0,3478 €/point is without VAT. Only touched if the old wording is still there.
+async function azorinSinIva(fs) {
+  const marca = doc(fs, 'config', 'inicio');
+  const snap = await getDoc(marca);
+  if (snap.exists() && snap.data().azorinSinIva) return;
+  const ref = doc(fs, 'proveedores', 'p02');
+  const d = await getDoc(ref);
+  const valor = d.exists() ? d.data().condiciones : '';
+  const antes = '0,3478 €/punto, IVA incluido', lote = writeBatch(fs);
+  if (typeof valor === 'string' && valor.includes(antes)) lote.update(ref, { condiciones: valor.replace(antes, '0,3478 €/punto, sin IVA (aparte, 21 % de IVA y 5,2 % de recargo de equivalencia)') });
+  lote.set(marca, { azorinSinIva: true }, { merge: true });
+  await lote.commit();
+}
+
 const MENSAJES = {
   'auth/invalid-credential': 'Código incorrecto.',
   'auth/invalid-login-credentials': 'Código incorrecto.',
@@ -114,7 +128,7 @@ export function iniciar({ alEntrar, alSalir, alError }) {
     dentro = true;
     // The panel opens first: a write never resolves while the database is unreachable, so seeding must not block the entry.
     alEntrar({ nombre: NOMBRES[quien], persona: quien }, adaptador(fs, auth));
-    sembrar(fs).then(() => pasarALandez(fs)).catch(() => { /* Offline or no access: the listeners report it. */ });
+    sembrar(fs).then(() => pasarALandez(fs)).then(() => azorinSinIva(fs)).catch(() => { /* Offline or no access: the listeners report it. */ });
   }
 
   $('nombres').addEventListener('click', (e) => {

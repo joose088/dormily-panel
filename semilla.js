@@ -237,7 +237,7 @@ export const SEMILLA = {
       "que": "Canapés",
       "estado": "decidir",
       "contacto": "Teléfono: 968 790 909\nGracia (marketing y fotos): marketing@azorindescanso.com\nYolanda Puche y Yolanda Martínez: precios y condiciones\nPedidos: ventas1@ … ventas7@azorindescanso.com\nIncidencias: atencion@azorindescanso.com",
-      "condiciones": "0,37 €/punto −6 % = 0,3478 €/punto, sin IVA (confirmado por el pedido nº 23.405: 0,37 × puntos + 21 % IVA; el 6 % y el recargo de equivalencia 5,2 % pendientes de reclamar). Los puntos son el PVP mínimo. Pago al contado, mercancía en su fábrica, devoluciones solo por defecto de fabricación.",
+      "condiciones": "0,37 €/punto −6 % = 0,3478 €/punto, sin IVA (aparte, 21 % de IVA y 5,2 % de recargo de equivalencia). Los puntos son el PVP mínimo. Pago al contado, mercancía en su fábrica, devoluciones solo por defecto de fabricación.",
       "siguientePaso": "Darles respuesta sobre los canapés",
       "fechaSiguiente": "",
       "notas": "",

@@ -5,7 +5,7 @@ import { documentoHTML, ESTILOS_DOCUMENTO, calcular, EMPRESA, TIPOS, PREFIJO_COM
 import { crearVentas, ESTILOS_VENTAS } from './ventas.js';
 import { TELAS, tela, nombreTela, fotoTela } from './telas.js';
 import { crearPortes, ESTILOS_PORTES } from './portes.js';
-import { desglose, precioExtra, costeNeto, costeCompra, datosCalculo, escandalloDe, ESCANDALLO_BASE, TIPOS_COSTE, REDONDEOS } from './escandallo.js';
+import { conImpuestos, costeFactura, esAzorin, desglose, precioExtra, costeNeto, costeCompra, datosCalculo, escandalloDe, ESCANDALLO_BASE, TIPOS_COSTE, REDONDEOS } from './escandallo.js';
 
 export const CATEGORIAS = ['Colchones', 'Canapés', 'Bases y somieres', 'Cabezales', 'Almohadas', 'Textil', 'Accesorios', 'Servicios'];
 // Widths and lengths offered when creating the sizes of a product, by category (editable in the form).
@@ -90,8 +90,14 @@ export function crearGestion(x) {
   // Selling price without VAT of a size (or of a product without sizes): the one typed by hand, else the escandallo's.
   const precioDe = (p, v) => { const manual = Number((v || p).precio) || 0; if (manual) return manual; const c = calculoAuto(p, v); return c.valido ? c.precio : 0; };
   const precioOpcion = (p, x) => Number(x.precio) || precioExtra(costeCompra(p, x), escandalloDe(p, plantillas()), datosCalculo(p, x));
-  // Purchase cost without VAT (what goes in a purchase order and in the margin).
-  const costeDe = (p, x) => costeNeto(costeCompra(p, x), datosCalculo(p, x));
+  // Purchase cost without VAT, as the supplier invoices it (what goes in a purchase order).
+  const costeDe = (p, x) => costeFactura(costeCompra(p, x), datosCalculo(p, x));
+  // Cost kept in the document lines: the one the price is worked out from. pagadoLinea turns it into what is really paid.
+  const costeLinea = (p, x) => costeNeto(costeCompra(p, x), datosCalculo(p, x));
+  const pagadoLinea = (l) => {
+    const p = producto(l.productoId), iva = Number((p && p.iva) ?? l.iva ?? 21);
+    return conImpuestos((Number(l.coste) || 0) * (p && esAzorin(p) && p.costeConIva ? 1 + iva / 100 : 1), iva);
+  };
   const desde = (p, compra) => {
     const f = (v) => (compra ? costeDe(p, v || p) : precioDe(p, v));
     const vs = variantesDe(p);
@@ -147,7 +153,6 @@ export function crearGestion(x) {
       documentos: '<button class="btn primario" type="button" data-nuevo="presupuesto">+ Presupuesto</button><button class="btn" type="button" data-nuevo="pedido">+ Pedido de venta</button><button class="btn" type="button" data-nuevo="pedidoCompra">+ Pedido de compra</button><button class="btn" type="button" data-nuevo="albaran">+ Albarán</button><button class="btn" type="button" data-nuevo="factura">+ Factura</button>',
       productos: '<button class="btn primario" type="button" data-nuevo="producto">+ Producto</button>' +
         (S.escribir && S.listo.productos && copiasSobrantes().sobran.length ? '<button class="btn" type="button" data-g-repetidos="1">Quitar repetidos (' + copiasSobrantes().sobran.length + ')</button>' : '') +
-        (S.escribir && S.listo.productos && costesConIvaAzorin().length ? '<button class="btn" type="button" data-g-costeiva="1">Costes de Azorín sin IVA (' + costesConIvaAzorin().length + ')</button>' : '') +
         (S.escribir && S.listo.productos && preciosSospechosos().length ? '<button class="btn" type="button" data-g-manuales="1">Quitar precios a mano ≥ PVP mín. (' + preciosSospechosos().length + ')</button>' : ''),
       escandallos: '',
       portes: '',
@@ -249,8 +254,8 @@ export function crearGestion(x) {
   // and its finish and extra groups (each value can add to the cost and to the price).
   function formProducto(p) {
     const nuevo = !p;
-    // New products start as Azorín ones: its cost list is without VAT (0,37 €/punto −6 %); the VAT and the 5,2 % recargo are charged on top.
-    p = p || { categoria: 'Colchones', iva: '21', activo: true, bultos: 1, proveedor: 'Azorín Descanso', costeConIva: false };
+    // New products start as Azorín ones. For Azorín costeConIva only sets how the selling price is worked out; its real cost is always without VAT.
+    p = p || { categoria: 'Colchones', iva: '21', activo: true, bultos: 1, proveedor: 'Azorín Descanso', costeConIva: true };
     let foto = p.foto || '';
     let variantes = variantesDe(p).map((v) => Object.assign({}, v));
     let grupos = gruposDe(p).map((g) => Object.assign({}, g, { valores: g.valores.map((x) => Object.assign({}, x)) }));
@@ -266,7 +271,7 @@ export function crearGestion(x) {
       { n: 'iva', l: 'IVA', t: 'select', op: [['21', '21 %'], ['10', '10 %'], ['4', '4 %'], ['0', 'Sin IVA']] },
       { n: 'bultos', l: 'Bultos por unidad', t: 'dinero', def: 1 },
       { n: 'sepC', l: 'Coste de compra', t: 'sep' },
-      { n: 'costeConIva', l: 'Los costes que escribo llevan el IVA incluido (la tarifa de Azorín va sin IVA)', t: 'check' },
+      { n: 'costeConIva', l: 'Los costes que escribo llevan el IVA incluido (en Azorín déjalo marcado: mantiene el PVP; el beneficio ya suma su IVA y recargo)', t: 'check' },
       { n: 'sepU', l: 'Precio único (solo si el producto no tiene medidas)', t: 'sep' },
       { n: 'medidas', l: 'Medida', max: 80, ph: 'Ej.: 70 × 40 cm' },
       { n: 'coste', l: 'Coste de compra (€, no sale en documentos)', t: 'dinero' },
@@ -510,13 +515,13 @@ export function crearGestion(x) {
         '<td class="num"><b>' + euros(c.precio) + '</b></td><td class="num">' + euros(c.conIva) + (c.bajoMinimo ? ' <span class="pill bad" title="Por debajo del PVP mínimo del proveedor (' + esc(euros(c.minimo)) + ')">bajo mín.</span>' : '') + '</td>' +
         '<td class="num e-' + claseMargen(c) + '">' + euros(c.beneficio) + '</td><td class="num e-' + claseMargen(c) + '">' + fPct(c.margen) + '</td><td>' + marca + '</td></tr>';
     }).join('');
-    return '<div class="tabla-wrap"><table class="mov e-tabla"><thead><tr><th>Medida</th><th class="num">Compra</th><th class="num">Otros costes</th><th class="num">Coste total</th><th class="num">Venta sin IVA</th><th class="num">Con IVA</th><th class="num">Beneficio</th><th class="num">Margen</th><th></th></tr></thead><tbody>' + filas + '</tbody></table></div>';
+    return '<div class="tabla-wrap"><table class="mov e-tabla"><thead><tr><th>Medida</th><th class="num">Compra (IVA y recargo)</th><th class="num">Otros costes</th><th class="num">Coste total</th><th class="num">Venta sin IVA</th><th class="num">Con IVA</th><th class="num">Beneficio</th><th class="num">Margen</th><th></th></tr></thead><tbody>' + filas + '</tbody></table></div>';
   }
 
   function vistaEscandallos() {
     const G = S.gestion, pl = plantillas();
     if (!S.listo.productos) return '<div class="vacio">Cargando productos…</div>';
-    let html = '<p class="p-ayuda" style="max-width:880px;margin-top:10px">El escandallo pasa del coste de compra al precio de venta: suma lo que cuesta además el producto (transporte, envío, embalaje, comisiones, publicidad, devoluciones), deja el margen que queráis, añade el IVA y redondea. Nunca baja del PVP mínimo del proveedor. Ese precio es el que entra solo en presupuestos y pedidos; allí se puede cambiar a mano o aplicar un descuento comercial. Todo en € sin IVA salvo «Con IVA».</p>' +
+    let html = '<p class="p-ayuda" style="max-width:880px;margin-top:10px">El escandallo pasa del coste de compra al precio de venta: suma lo que cuesta además el producto (transporte, envío, embalaje, comisiones, publicidad, devoluciones), deja el margen que queráis, añade el IVA y redondea. Nunca baja del PVP mínimo del proveedor. Ese precio es el que entra solo en presupuestos y pedidos; allí se puede cambiar a mano o aplicar un descuento comercial. El beneficio es dinero real: PVP con IVA menos la compra con su IVA y recargo de equivalencia. Por eso el margen que sale puede ser menor que el que pedís.</p>' +
       '<h2 class="e-h2">Escandallo de cada categoría</h2><div class="rejilla-cards e-cats">' + CATS_ESC.map((c) => {
         const e = pl[c], n = S.productos.filter((p) => p.categoria === c).length, propios = S.productos.filter((p) => p.categoria === c && p.escandallo && p.escandallo.propio).length;
         return '<article class="card"><h3>' + esc(c) + '</h3><div class="linea">' + (e ? esc(resumenEsc(e)) : '<span class="pill warn">Sin hacer</span> se usa margen del 30 % y nada más') + '</div>' +
@@ -536,7 +541,7 @@ export function crearGestion(x) {
     return html + vistos.map((p) => {
       const propio = p.escandallo && p.escandallo.propio;
       return '<section class="card e-prod"><div class="e-prod-cab"><div><h3>' + esc(p.nombre) + '</h3><div class="linea"><span>' + esc(p.ref) + '</span><span class="pill">' + esc(p.categoria || '') + '</span>' +
-        '<span class="pill ' + (propio ? 'azul' : '') + '">' + (propio ? 'Escandallo propio' : 'Escandallo de ' + esc(p.categoria || 'la categoría')) + '</span>' + (p.costeConIva ? '<span class="pill">Coste con IVA</span>' : '') + '</div></div>' +
+        '<span class="pill ' + (propio ? 'azul' : '') + '">' + (propio ? 'Escandallo propio' : 'Escandallo de ' + esc(p.categoria || 'la categoría')) + '</span>' + (p.costeConIva && !esAzorin(p) ? '<span class="pill">Coste con IVA</span>' : '') + '</div></div>' +
         '<span class="der"><button class="mini" type="button" data-esc-prod="' + esc(p.id) + '">' + (S.escribir ? 'Editar escandallo' : 'Ver escandallo') + '</button><button class="mini" type="button" data-abrir="productos:' + esc(p.id) + '">Ficha</button></span></div>' +
         tablaEscandallo(p) + '</section>';
     }).join('') + (lista.length > max ? '<div class="vacio">Se ven ' + max + ' de ' + lista.length + ' productos. Busca o filtra por categoría para ver el resto.</div>' : '');
@@ -594,7 +599,7 @@ export function crearGestion(x) {
           else if (prod) html += '<p>' + esc(prod.nombre) + ':</p>' + tablaEscandallo(prod, ee);
           else {
             const c = desglose(100, ee, { iva: 21 });
-            html += '<p>Con un coste de compra de 100 € sin IVA: coste total ' + euros(c.costeTotal) + ', venta ' + euros(c.precio) + ' sin IVA (' + euros(c.conIva) + ' con IVA), beneficio ' + euros(c.beneficio) + ' (' + fPct(c.margen) + ').</p>';
+            html += '<p>Con un coste de compra de 100 € sin IVA: coste total con IVA y recargo ' + euros(c.costeTotal) + ', venta ' + euros(c.precio) + ' sin IVA (' + euros(c.conIva) + ' con IVA), beneficio ' + euros(c.beneficio) + ' (' + fPct(c.margen) + ').</p>';
           }
           $('e-ejemplo').innerHTML = html;
         };
@@ -617,7 +622,7 @@ export function crearGestion(x) {
     const manuales = variantesDe(p).filter((v) => Number(v.precio)).length + (variantesDe(p).length ? 0 : Number(p.precio) ? 1 : 0);
     const campos = [
       { n: 'usar', l: 'Escandallo', t: 'select', op: [['cat', 'El de su categoría (' + (p.categoria || '—') + ')'], ['propio', 'Uno propio para este producto']] },
-      { n: 'costeConIva', l: 'Sus costes de compra llevan el IVA incluido (la tarifa de Azorín va sin IVA)', t: 'check' },
+      { n: 'costeConIva', l: 'Sus costes de compra llevan el IVA incluido (en Azorín déjalo marcado: mantiene el PVP; el beneficio ya suma su IVA y recargo)', t: 'check' },
       { n: 'margen', l: 'Margen de beneficio, % sobre el precio de venta sin IVA', t: 'dinero' },
       { n: 'redondeo', l: 'Redondeo del precio con IVA', t: 'select', op: REDONDEOS }
     ].concat(manuales ? [{ n: 'quitarManuales', l: 'Quitar los ' + manuales + (manuales === 1 ? ' precio puesto' : ' precios puestos') + ' a mano y usar el escandallo en todo', t: 'check' }] : []);
@@ -695,17 +700,6 @@ export function crearGestion(x) {
         })));
       }
     }, 'Precios a mano quitados en ' + lista.length + ' productos', 'quitó precios a mano ≥ PVP mínimo en ' + lista.length + ' productos');
-  }
-  // Azorín's tariff (points × 0,3478 €) is without VAT: 0,37 €/punto −6 %. Products loaded with «cost includes VAT» get VAT taken off twice.
-  function costesConIvaAzorin() { return S.productos.filter((p) => p.costeConIva && /azor/i.test(p.proveedor || '')); }
-  async function costesAzorinSinIva() {
-    if (!S.escribir || !S.listo.productos) { aviso('Espera a que terminen de cargar los productos.'); return; }
-    const lista = costesConIvaAzorin();
-    if (!lista.length) { aviso('Todos los costes de Azorín ya están como sin IVA.'); return; }
-    if (!confirm('Hay ' + lista.length + ' productos de Azorín marcados con «los costes llevan IVA». La tarifa de Azorín (0,37 €/punto −6 %) va sin IVA: se marcarán como sin IVA y los márgenes subirán el coste un 21 %. ¿Corregir los ' + lista.length + '?')) return;
-    await escribir(async () => {
-      for (let i = 0; i < lista.length; i += 20) await Promise.all(lista.slice(i, i + 20).map((p) => col('productos').doc(p.id).update({ costeConIva: false, actualizado: new Date().toISOString() })));
-    }, 'Costes de Azorín marcados sin IVA en ' + lista.length + ' productos', 'marcó los costes de ' + lista.length + ' productos de Azorín como sin IVA');
   }
   async function quitarRepetidos() {
     if (!S.escribir || !S.listo.productos || !S.listo.documentos) { aviso('Espera a que terminen de cargar los productos y los documentos.'); return; }
@@ -812,8 +806,8 @@ export function crearGestion(x) {
   // v is the chosen size (if the product has sizes) and elegidos the chosen finishes: [[grupo, valor], …].
   function lineaDeProducto(p, compra, v, elegidos = [], cantidad = 1) {
     let precio = compra ? costeDe(p, v || p) : precioDe(p, v);
-    let coste = costeDe(p, v || p);
-    const acabados = elegidos.map(([g, x]) => { precio += compra ? costeDe(p, x) : precioOpcion(p, x); coste += costeDe(p, x); return g.nombre + ': ' + x.nombre; });
+    let coste = costeLinea(p, v || p);
+    const acabados = elegidos.map(([g, x]) => { precio += compra ? costeDe(p, x) : precioOpcion(p, x); coste += costeLinea(p, x); return g.nombre + ': ' + x.nombre; });
     const ref = v ? v.ref || [p.ref, String(v.medida || '').replace(/\D+/g, '')].filter(Boolean).join('-') : p.ref || '';
     precio = Math.round(precio * 100) / 100;
     // precioCatalogo and coste stay in the document but are never printed: they flag a hand-changed price and give the margin.
@@ -997,16 +991,16 @@ export function crearGestion(x) {
         c.tramos.map((t) => '<div><span>Base ' + t.tipo + ' %</span><b>' + euros(t.base) + '</b></div><div><span>IVA ' + t.tipo + ' %</span><b>' + euros(t.cuota) + '</b></div>' + (t.tasa ? '<div><span>Recargo equiv. ' + t.tasa + ' %</span><b>' + euros(t.rec) + '</b></div>' : '')).join('') +
         '<div class="g-total"><span>Total</span><b>' + euros(c.total) + '</b></div>' + (c.pagado ? '<div><span>Pendiente</span><b>' + euros(c.pendiente) + '</b></div>' : '') + margenInterno(c);
     }
-    // Internal only (never printed): what the lines cost us against what they are sold for, after discounts and without VAT.
+    // Internal only (never printed): what the lines cost us against what they are sold for, after discounts, with VAT on both sides (recargo de equivalencia).
     function margenInterno(c) {
       if (compra) return '';
       const conCoste = d.lineas.map((l, i) => [l, c.lineas[i]]).filter(([l]) => Number(l.coste) > 0);
       if (!conCoste.length) return '';
-      const venta = conCoste.reduce((a, [, x]) => a + (Number(x.importe) || 0), 0);
-      const coste = conCoste.reduce((a, [l]) => a + Number(l.coste) * (Number(l.cantidad) || 0), 0);
+      const venta = conCoste.reduce((a, [l, x]) => a + (Number(x.importe) || 0) * (1 + Number(l.iva ?? 21) / 100), 0);
+      const coste = conCoste.reduce((a, [l]) => a + pagadoLinea(l) * (Number(l.cantidad) || 0), 0);
       const m = venta - coste, pct = venta ? m / venta * 100 : 0;
-      return '<div class="g-margen' + (m < 0 ? ' malo' : pct < 15 ? ' justo' : '') + '"><span>Margen sobre la compra (no sale en el documento)</span><b>' + euros(m) + ' · ' + fPct(pct) + '</b>' +
-        '<small>Compra ' + euros(coste) + (conCoste.length < d.lineas.length ? ' · solo las líneas con coste' : '') + '. Sin restar envío, publicidad ni comisiones: eso está en el escandallo.</small></div>';
+      return '<div class="g-margen' + (m < 0 ? ' malo' : pct < 15 ? ' justo' : '') + '"><span>Beneficio antes de IRPF (no sale en el documento)</span><b>' + euros(m) + ' · ' + fPct(pct) + '</b>' +
+        '<small>Cobrado con IVA ' + euros(venta) + ' − compra con IVA y recargo ' + euros(coste) + (conCoste.length < d.lineas.length ? ' · solo las líneas con coste' : '') + '. Sin restar envío, publicidad ni comisiones: eso está en el escandallo.</small></div>';
     }
     // Al cambiar de tela, la línea pasa a la medida de esa serie; un precio puesto a mano no se toca.
     function ponerTela(l, id) {
@@ -1346,7 +1340,6 @@ export function crearGestion(x) {
     if (b.dataset.escProd) { const p = producto(b.dataset.escProd); if (p) formEscProducto(p); return true; }
     if (b.dataset.gRepetidos) { quitarRepetidos(); return true; }
     if (b.dataset.gManuales) { quitarPreciosSospechosos(); return true; }
-    if (b.dataset.gCosteiva) { costesAzorinSinIva(); return true; }
     return false;
   }
   function alEscribir(e) {
